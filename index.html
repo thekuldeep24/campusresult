@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CDGI Result Portal — Chameli Devi Group of Institutions, Indore</title>
+  <meta
+    name="description"
+    content="Official Examination Result Portal for Chameli Devi Group of Institutions (CDGI), Indore."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Public Navigation Bar -->
+  <header class="navbar no-print">
+    <div class="container navbar-inner">
+      <a href="index.html" class="brand" aria-label="CDGI Result Portal Home">
+        <img src="images/CDGI Emblem Logo.png" alt="CDGI Emblem" class="brand-logo-img" />
+        <div class="brand-text">
+          <span class="brand-title">CDGI Result Portal</span>
+          <span class="brand-sub">Chameli Devi Group of Institutions, Indore</span>
+        </div>
+      </a>
+
+      <div class="nav-right">
+        <div class="nav-accreditations" aria-label="Institutional Accreditations">
+          <img src="images/NAAC A+ Accreditation Logo.png" alt="NAAC A+ Accredited" title="NAAC A+ Accredited" />
+          <img src="images/NBA National Board of Accreditation Logo.png" alt="NBA Accredited" title="NBA Accredited" />
+        </div>
+        <nav class="nav-links" aria-label="Main navigation">
+          <a href="index.html" class="nav-link active">Check Result</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section (Blended Campus Building Photo + Gradient) -->
+  <section class="hero no-print">
+    <div class="container hero-content">
+      <img
+        src="images/CDGi Knowledge is Power Logo (Transparent Red Tagline).png"
+        alt="CDGi — Knowledge is Power"
+        class="hero-wordmark"
+      />
+      <div class="hero-college-line">
+        Chameli Devi Group of Institutions, Indore
+      </div>
+      <h1>CDGI Result Portal</h1>
+      <p>
+        Check your subject-wise marksheet, percentage, grade, and download or print your official A4 Statement of Marks instantly.
+      </p>
+    </div>
+  </section>
+
+  <!-- Centered Search Card -->
+  <main>
+    <div class="container-narrow search-card-wrapper no-print">
+      <div class="card search-card">
+        <div class="search-card-header">
+          <h2>View Examination Result</h2>
+          <p>Select your examination and enter your enrollment number below.</p>
+        </div>
+
+        <form id="resultSearchForm" novalidate>
+          <div class="form-grid form-grid-search">
+            <div class="form-group">
+              <label for="examSelect" class="form-label">Examination</label>
+              <select id="examSelect" name="examId" class="select" required disabled>
+                <option value="">Loading exams...</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="enrollmentInput" class="form-label">Enrollment Number</label>
+              <input
+                type="text"
+                id="enrollmentInput"
+                name="enrollment"
+                class="input mono"
+                placeholder="e.g. 0832CS251137"
+                autocomplete="off"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <button type="submit" id="searchBtn" class="btn btn-primary btn-full">
+                <span id="searchBtnSpinner" class="spinner hidden" aria-hidden="true"></span>
+                <span id="searchBtnText">View Result</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Friendly Error Banner -->
+    <div class="container-narrow no-print">
+      <div id="errorCard" class="alert alert-error hidden animate-in" role="alert" style="margin-bottom: 24px;">
+        <svg class="alert-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <div>
+          <div class="alert-title" id="errorTitle">Result Not Found</div>
+          <div id="errorMessage">Please verify your enrollment number and try again.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Official CDGI Marksheet Output Section (A4 Printable) -->
+    <section id="marksheetSection" class="container-narrow marksheet-wrapper hidden animate-in" aria-live="polite">
+      <div class="marksheet-actions no-print">
+        <button type="button" id="searchAnotherBtn" class="btn btn-secondary btn-sm">
+          ← Search Another
+        </button>
+        <button type="button" id="printBtn" class="btn btn-primary btn-sm">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          Print / Save PDF
+        </button>
+      </div>
+
+      <article class="marksheet-card" id="marksheetCard">
+        <!-- Official College Header -->
+        <div class="marksheet-header">
+          <img src="images/CDGI Emblem Logo.png" alt="CDGI Emblem" class="marksheet-emblem" />
+
+          <div class="marksheet-college-center">
+            <h2>Chameli Devi Group of Institutions, Indore</h2>
+            <p class="marksheet-affiliation">
+              An Agarwal Group Institution &bull; NAAC A+ &amp; NBA Accredited &bull; Khandwa Road, Indore (M.P.)
+            </p>
+            <span class="marksheet-doc-title">CDGI Result Portal &mdash; Statement of Marks</span>
+          </div>
+
+          <div class="marksheet-right-seal">
+            <img src="images/NAAC A+ Accreditation Logo.png" alt="NAAC A+" class="marksheet-naac" />
+            <div class="marksheet-date-box">
+              <span>Date of Issue</span>
+              <strong id="msPrintDate">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="marksheet-body">
+          <!-- Student Details -->
+          <div class="student-meta-grid">
+            <div class="meta-item">
+              <label>Student Name</label>
+              <div class="meta-val" id="msStudentName">—</div>
+            </div>
+            <div class="meta-item">
+              <label>Enrollment No.</label>
+              <div class="meta-val mono" id="msEnrollment">—</div>
+            </div>
+            <div class="meta-item">
+              <label>Examination</label>
+              <div class="meta-val" id="msExamName">—</div>
+            </div>
+            <div class="meta-item">
+              <label>Final Result</label>
+              <div class="meta-val">
+                <span id="msStatusBadge" class="badge badge-pass">PASS</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subject-wise Marks Table -->
+          <div class="table-responsive">
+            <table class="data-table zebra">
+              <thead>
+                <tr>
+                  <th style="width: 44px;">#</th>
+                  <th>Subject</th>
+                  <th class="text-right">Obtained</th>
+                  <th class="text-right">Pass Marks</th>
+                  <th class="text-right">Max Marks</th>
+                  <th class="text-right">Percentage</th>
+                  <th class="text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody id="msTableBody"></tbody>
+            </table>
+          </div>
+
+          <!-- Summary Stats -->
+          <div class="summary-grid">
+            <div class="summary-tile">
+              <div class="summary-tile-label">Total Marks</div>
+              <div class="summary-tile-value" id="msTotal">—</div>
+            </div>
+            <div class="summary-tile">
+              <div class="summary-tile-label">Percentage</div>
+              <div class="summary-tile-value" id="msPercentage">—</div>
+            </div>
+            <div class="summary-tile">
+              <div class="summary-tile-label">Grade</div>
+              <div class="summary-tile-value" id="msGrade">—</div>
+            </div>
+            <div class="summary-tile">
+              <div class="summary-tile-label">Outcome</div>
+              <div class="summary-tile-value" id="msOutcome">—</div>
+            </div>
+          </div>
+
+          <!-- Division / Remarks Bar -->
+          <div class="marksheet-remark-bar">
+            <div><strong>Remark / Division:</strong> <span id="msRemark">—</span></div>
+            <div style="font-size: 0.78rem; color: var(--text-secondary);">
+              Grade Scale: A+ (&ge;90%) &bull; A (&ge;80%) &bull; B+ (&ge;70%) &bull; B (&ge;60%) &bull; C (&ge;50%) &bull; D (Pass) &bull; F (Fail)
+            </div>
+          </div>
+
+          <!-- Official Footer & Signatures -->
+          <div class="marksheet-footer">
+            <div>
+              <strong>Passing Criteria:</strong> Student must secure at least the specified subject passing marks in every subject.<br />
+              <span>This is an electronically generated Statement of Marks from CDGI Result Portal, Chameli Devi Group of Institutions, Indore. <strong id="msEngineLabel" class="no-print"></strong></span>
+            </div>
+
+            <div class="marksheet-signatures">
+              <div class="signature-block">
+                <div class="signature-line">Class Coordinator / Checked By</div>
+                <div class="signature-sub">Department Examination Cell</div>
+              </div>
+              <div class="signature-block">
+                <div class="signature-line">Controller of Examinations</div>
+                <div class="signature-sub">Chameli Devi Group of Institutions, Indore</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Highlights & Campus Showcase (hidden when marksheet is displayed) -->
+    <section id="highlightsSection" class="container-narrow no-print">
+      <div class="features-strip">
+        <div class="feature-mini">
+          <div class="feature-mini-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+          <h3>Live Result Access</h3>
+          <p>Search using your RGPV/CDGI enrollment number — results reflect instantly as soon as published.</p>
+        </div>
+
+        <div class="feature-mini">
+          <div class="feature-mini-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+          </div>
+          <h3>Official A4 Print / PDF</h3>
+          <p>Clean A4 statement of marks with CDGI crest, NAAC seal, subject breakdown, and signature blocks.</p>
+        </div>
+
+        <div class="feature-mini">
+          <div class="feature-mini-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+          </div>
+          <h3>Automatic Grading</h3>
+          <p>Computes subject-wise status, total marks, exact percentage, division remark, and final letter grade.</p>
+        </div>
+      </div>
+
+      <!-- Campus Photo & Accreditations Showcase -->
+      <div class="campus-showcase">
+        <img
+          src="images/CDGi College Building Photo.jpg"
+          alt="Chameli Devi Group of Institutions, Indore Main Gate"
+          class="campus-showcase-img"
+        />
+        <div class="campus-showcase-body">
+          <h3>Chameli Devi Group of Institutions, Indore</h3>
+          <p>
+            Established under the aegis of the Agarwal Group, CDGI Indore is committed to academic excellence,
+            transparent evaluation, and holistic engineering &amp; management education.
+          </p>
+          <div class="accreditation-strip">
+            <div class="accreditation-pill">
+              <img src="images/NAAC A+ Accreditation Logo.png" alt="NAAC A+" />
+              <span>NAAC A+ Grade</span>
+            </div>
+            <div class="accreditation-pill">
+              <img src="images/NBA National Board of Accreditation Logo.png" alt="NBA Accredited" />
+              <span>NBA Accredited</span>
+            </div>
+            <div class="accreditation-pill">
+              <img src="images/Agarwal Group Logo.png" alt="Agarwal Group" />
+              <span>Agarwal Group</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Rich Institutional Footer -->
+  <footer class="site-footer no-print">
+    <div class="container">
+      <div class="footer-top">
+        <div>
+          <div class="footer-brand-row">
+            <img src="images/CDGI Emblem Logo.png" alt="CDGI Emblem" />
+            <div>
+              <h3>CDGI Result Portal</h3>
+              <span>Chameli Devi Group of Institutions, Indore</span>
+            </div>
+          </div>
+          <p class="footer-desc">
+            Village Umrikheda, Near Toll Booth, Khandwa Road, Indore (M.P.) &mdash; 452020.
+            Knowledge is Power (&ldquo;&#x091C;&#x094D;&#x091E;&#x093E;&#x0928;&#x092E;&#x0947;&#x0935; &#x0936;&#x0915;&#x094D;&#x0924;&#x093F;&rdquo;).
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Grading System</h4>
+          <ul class="footer-list">
+            <li><strong>A+</strong> : 90% &amp; above (Distinction)</li>
+            <li><strong>A</strong> : 80% &ndash; 89.99% (First Division)</li>
+            <li><strong>B+ / B</strong> : 60% &ndash; 79.99% (First Division)</li>
+            <li><strong>C / D</strong> : Pass Marks &ndash; 59.99%</li>
+            <li><strong>F</strong> : Below subject pass marks (FAIL)</li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Accreditations &amp; Patron</h4>
+          <div class="footer-logos">
+            <div class="footer-logo-chip">
+              <img src="images/NAAC A+ Accreditation Logo.png" alt="NAAC A+ Accredited" />
+            </div>
+            <div class="footer-logo-chip">
+              <img src="images/NBA National Board of Accreditation Logo.png" alt="NBA Accredited" />
+            </div>
+            <div class="footer-logo-chip">
+              <img src="images/Agarwal Group Logo.png" alt="Agarwal Group" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <div class="container footer-inner">
+        <span>&copy; 2026 Chameli Devi Group of Institutions, Indore &mdash; CDGI Result Portal</span>
+        <div class="footer-right">
+          <span>Examination &amp; Academic Cell</span>
+          <a href="faculty-login.html" class="subtle-admin-link" title="Admin Sign In">Admin</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container no-print" aria-live="polite"></div>
+
+  <script src="js/wasm_bridge.js" defer></script>
+  <script src="js/models.js" defer></script>
+  <script src="js/student.js" defer></script>
+</body>
+</html>

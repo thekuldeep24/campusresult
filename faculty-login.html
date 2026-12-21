@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Admin Sign In — CDGI Result Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-page="faculty-login">
+  <main class="auth-page">
+    <div class="auth-card animate-in">
+      <div class="auth-header">
+        <img src="images/CDGI Emblem Logo.png" alt="CDGI Emblem" class="auth-logo" />
+        <h1>CDGI Result Portal</h1>
+        <p>Chameli Devi Group of Institutions, Indore &bull; Faculty / Admin Login</p>
+      </div>
+
+      <div id="loginError" class="alert alert-error hidden" role="alert" style="margin-bottom: 16px;">
+        <svg class="alert-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <div id="loginErrorText">Invalid faculty password.</div>
+      </div>
+
+      <form id="facultyLoginForm" class="form-grid" novalidate>
+        <div class="form-group">
+          <label for="facultyPassword" class="form-label">Admin / Faculty Password</label>
+          <div class="password-wrap">
+            <input
+              type="password"
+              id="facultyPassword"
+              name="password"
+              class="input"
+              placeholder="Enter admin password"
+              autocomplete="current-password"
+              required
+              autofocus
+            />
+            <button
+              type="button"
+              id="togglePasswordBtn"
+              class="password-toggle"
+              aria-label="Show password"
+              title="Show / hide password"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-full">
+          <span id="loginSpinner" class="spinner hidden" aria-hidden="true"></span>
+          <span id="loginBtnText">Sign In to Dashboard</span>
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <a href="index.html">← Back to CDGI Result Portal</a>
+      </div>
+    </div>
+  </main>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+  <script src="js/models.js" defer></script>
+  <script src="js/faculty.js" defer></script>
+</body>
+</html>

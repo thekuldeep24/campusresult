@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Faculty Dashboard — CDGI Result Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-page="faculty-dashboard">
+  <!-- Auth Gate Overlay (prevents UI flash before session check) -->
+  <div id="authGate" class="auth-gate">
+    <span class="spinner spinner-lg" aria-hidden="true"></span>
+    <span>Verifying faculty session...</span>
+  </div>
+
+  <div id="dashboardShell" class="dashboard-shell hidden">
+    <!-- Top Control Navbar (replaces left sidebar for full-width table visibility) -->
+    <header class="faculty-navbar">
+      <div class="container-wide faculty-navbar-inner">
+        <div class="faculty-brand">
+          <img src="images/CDGI Emblem Logo.png" alt="CDGI Emblem" class="faculty-brand-logo" />
+          <div>
+            <h2>CDGI Result Portal</h2>
+            <span>Chameli Devi Group of Institutions, Indore</span>
+          </div>
+        </div>
+
+        <nav class="faculty-nav-tabs" role="tablist" aria-label="Dashboard sections">
+          <button type="button" class="tab-btn active" data-tab="exams" role="tab" aria-selected="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            Exams
+          </button>
+
+          <button type="button" class="tab-btn" data-tab="upload" role="tab" aria-selected="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            Upload Results
+          </button>
+
+          <button type="button" class="tab-btn" data-tab="results" role="tab" aria-selected="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="3" y1="9" x2="21" y2="9"></line>
+              <line x1="9" y1="21" x2="9" y2="9"></line>
+            </svg>
+            Results
+          </button>
+        </nav>
+
+        <div class="faculty-nav-actions">
+          <button type="button" id="exportJsonBtn" class="nav-action-btn" title="Export all exams & results as JSON backup">
+            ↓ Export JSON
+          </button>
+          <button type="button" id="importJsonBtn" class="nav-action-btn" title="Import exams & results from JSON backup">
+            ↑ Import JSON
+          </button>
+          <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" />
+          <a href="index.html" target="_blank" rel="noopener noreferrer" class="nav-action-btn">
+            Student Portal ↗
+          </a>
+          <button type="button" id="logoutBtn" class="nav-action-btn nav-action-logout">
+            Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Full-Width Main Dashboard Content -->
+    <main class="dashboard-main">
+      <!-- ================================================================
+           TAB 1: EXAMS
+           ================================================================ -->
+      <section id="tab-exams" class="tab-panel stack-lg">
+        <div class="panel-header">
+          <div>
+            <h1>Examinations</h1>
+            <p>Create examinations with subjects, max marks, and pass marks, then download an Excel template.</p>
+          </div>
+          <button type="button" id="loadSamplePresetBtn" class="btn btn-soft btn-sm">
+            ✨ Fill Sample Exam (Matches sample_results.xlsx)
+          </button>
+        </div>
+
+        <!-- Create Exam Card -->
+        <div class="card">
+          <h2 style="margin: 0 0 16px; font-size: 1.12rem;">Create New Exam</h2>
+          <div id="createExamError" class="alert alert-error hidden" role="alert" style="margin-bottom: 16px;">
+            <svg class="alert-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <div id="createExamErrorText">Exam already exists.</div>
+          </div>
+          <form id="createExamForm" class="form-grid" novalidate>
+            <div class="form-group">
+              <label for="examNameInput" class="form-label">Exam Title</label>
+              <input
+                type="text"
+                id="examNameInput"
+                class="input"
+                placeholder="e.g. Mid Sem 1 - 2026"
+                maxlength="100"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                <label class="form-label" style="margin: 0;">Subjects, Max Marks &amp; Pass Marks</label>
+                <span class="form-hint">1 to 20 subjects per exam</span>
+              </div>
+
+              <div class="subject-row-head" aria-hidden="true">
+                <span>Subject Name</span>
+                <span>Max Marks</span>
+                <span>Pass Marks</span>
+                <span></span>
+              </div>
+              <div id="subjectRowsContainer" class="subject-rows"></div>
+              <div>
+                <button type="button" id="addSubjectBtn" class="btn btn-secondary btn-sm">
+                  + Add Subject
+                </button>
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px;">
+              <button type="submit" id="createExamBtn" class="btn btn-primary">
+                <span>Create Exam</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Existing Exams List Card -->
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px;">
+            <h2 style="margin: 0; font-size: 1.12rem;">All Examinations</h2>
+            <button type="button" id="refreshExamsBtn" class="btn btn-secondary btn-sm">Refresh</button>
+          </div>
+
+          <div id="examsLoading" class="empty-state">
+            <span class="spinner spinner-lg" aria-hidden="true"></span>
+            <p style="margin-top: 12px;">Loading examinations...</p>
+          </div>
+
+          <div id="examsEmpty" class="empty-state hidden">
+            <div class="empty-state-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+            </div>
+            <h3>No Exams Yet</h3>
+            <p>Create your first examination above to download an Excel template and upload results.</p>
+          </div>
+
+          <div id="examsTableWrap" class="table-responsive hidden">
+            <table class="data-table zebra compact">
+              <thead>
+                <tr>
+                  <th>Exam Name</th>
+                  <th>Subjects (Pass/Max)</th>
+                  <th class="text-right">Max Total</th>
+                  <th class="text-right">Results</th>
+                  <th>Created</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="examsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           TAB 2: UPLOAD RESULTS (Excel / CSV + Manual Entry)
+           ================================================================ -->
+      <section id="tab-upload" class="tab-panel stack-lg hidden">
+        <div class="panel-header">
+          <div>
+            <h1>Upload Results</h1>
+            <p>Download the Excel template or sample sheet for the selected exam, validate rows, and confirm upload.</p>
+          </div>
+          <div class="segmented" role="tablist" aria-label="Upload mode">
+            <button type="button" class="segmented-btn active" data-upload-mode="excel">Excel / CSV Upload</button>
+            <button type="button" class="segmented-btn" data-upload-mode="manual">Manual Entry</button>
+          </div>
+        </div>
+
+        <!-- Shared Exam Selector -->
+        <div class="card">
+          <div class="form-group">
+            <label for="uploadExamSelect" class="form-label">Select Target Examination</label>
+            <select id="uploadExamSelect" class="select"></select>
+            <span id="uploadExamHint" class="form-hint"></span>
+          </div>
+        </div>
+
+        <!-- Mode A: Excel / CSV Bulk Upload -->
+        <div id="uploadExcelPanel" class="card stack-lg">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+            <div>
+              <h2 style="margin: 0 0 4px; font-size: 1.12rem;">Excel / CSV Bulk Upload</h2>
+              <p class="form-hint" style="margin: 0;">
+                Required columns: <code id="excelExpectedHeaders">Enrollment | Name | ...</code>
+              </p>
+            </div>
+            <div class="action-group" style="flex-wrap: wrap;">
+              <button type="button" id="downloadTemplateBtn" class="btn btn-soft btn-sm">
+                ↓ Download Excel Template (.xlsx)
+              </button>
+              <button type="button" id="downloadSampleBtn" class="btn btn-secondary btn-sm" title="Download a 17-student sample Excel matching the selected exam">
+                ↓ Sample Excel (17 Students)
+              </button>
+            </div>
+          </div>
+
+          <div id="sheetDropzone" class="dropzone" tabindex="0" role="button" aria-label="Choose an Excel or CSV file to upload">
+            <input type="file" id="sheetFileInput" accept=".xlsx,.xls,.csv" class="hidden" />
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="1.9">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <p id="sheetFileLabel">Click to choose an Excel (.xlsx / .xls) or CSV file, or drag &amp; drop here</p>
+            <span id="sheetFileSubtext">Parsed and validated locally before saving — nothing is saved until you click Confirm Upload</span>
+          </div>
+
+          <!-- Validation Errors Box -->
+          <div id="sheetErrorsBox" class="alert alert-error hidden" role="alert">
+            <div style="width: 100%;">
+              <div class="alert-title" id="sheetErrorsTitle">Spreadsheet Validation Errors</div>
+              <ul id="sheetErrorsList" style="margin: 8px 0 0; padding-left: 18px; font-size: 0.86rem;"></ul>
+            </div>
+          </div>
+
+          <!-- Upload Success Summary Box -->
+          <div id="sheetSuccessBox" class="alert alert-success hidden" role="status">
+            <div>
+              <div class="alert-title" id="sheetSuccessTitle">Upload Saved</div>
+              <div id="sheetSuccessText"></div>
+            </div>
+          </div>
+
+          <!-- Validated Preview Table & Confirm Action (Full-Width Compact Table — No Overflow) -->
+          <div id="sheetPreviewBox" class="stack-lg hidden" style="gap: 14px;">
+            <div class="alert alert-info" style="justify-content: space-between; align-items: center; flex-wrap: wrap;">
+              <div>
+                <div class="alert-title" id="sheetPreviewTitle">Preview Validated Rows</div>
+                <div id="sheetPreviewSummary" style="font-size: 0.88rem;"></div>
+              </div>
+              <div class="action-group">
+                <button type="button" id="cancelPreviewBtn" class="btn btn-secondary btn-sm">Cancel</button>
+                <button type="button" id="confirmUploadBtn" class="btn btn-primary btn-sm">
+                  ✓ Confirm Upload
+                </button>
+              </div>
+            </div>
+
+            <div class="table-responsive" style="max-height: 460px; overflow-y: auto;">
+              <table class="data-table zebra compact">
+                <thead id="sheetPreviewHead"></thead>
+                <tbody id="sheetPreviewBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode B: Manual Entry Form -->
+        <div id="uploadManualPanel" class="card hidden">
+          <h2 style="margin: 0 0 4px; font-size: 1.12rem;">Add / Edit Single Student Result</h2>
+          <p class="form-hint" style="margin: 0 0 18px;">
+            If the enrollment number already exists in this exam, saving will update their marks.
+          </p>
+
+          <form id="manualResultForm" class="form-grid" novalidate>
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label for="manualEnrollment" class="form-label">Enrollment Number</label>
+                <input
+                  type="text"
+                  id="manualEnrollment"
+                  class="input mono"
+                  placeholder="e.g. 0832CS251137"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label for="manualName" class="form-label">Student Full Name</label>
+                <input
+                  type="text"
+                  id="manualName"
+                  class="input"
+                  placeholder="e.g. KESHAV SHARMA"
+                  required
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="form-label" style="display: block; margin-bottom: 10px;">Subject Marks</label>
+              <div id="manualSubjectInputs" class="form-grid form-grid-3"></div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;">
+              <button type="reset" class="btn btn-secondary">Reset</button>
+              <button type="submit" id="manualSaveBtn" class="btn btn-primary">
+                <span>Save Student Result</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           TAB 3: VIEW & MANAGE RESULTS
+           ================================================================ -->
+      <section id="tab-results" class="tab-panel stack-lg hidden">
+        <div class="panel-header">
+          <div>
+            <h1>Exam Results</h1>
+            <p>View, filter, export to Excel, edit, or delete published student marksheets.</p>
+          </div>
+          <button type="button" id="exportResultsExcelBtn" class="btn btn-soft btn-sm hidden">
+            ↓ Export Results (.xlsx)
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <div class="form-group" style="min-width: 220px; flex: 1;">
+                <label for="resultsExamSelect" class="form-label">Examination</label>
+                <select id="resultsExamSelect" class="select"></select>
+              </div>
+              <div class="form-group" style="min-width: 220px; flex: 1;">
+                <label for="resultsSearchInput" class="form-label">Filter Student</label>
+                <input
+                  type="search"
+                  id="resultsSearchInput"
+                  class="input"
+                  placeholder="Search by name or enrollment..."
+                />
+              </div>
+            </div>
+            <button type="button" id="refreshResultsBtn" class="btn btn-secondary">Refresh</button>
+          </div>
+        </div>
+
+        <!-- Summary Metrics (including Top Scorer) -->
+        <div id="resultsStats" class="stats-grid hidden">
+          <div class="stat-card">
+            <div class="stat-card-label">Total Students</div>
+            <div class="stat-card-value" id="statTotal">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-label">Passed</div>
+            <div class="stat-card-value" style="color: var(--success);" id="statPassed">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-label">Failed</div>
+            <div class="stat-card-value" style="color: var(--danger);" id="statFailed">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-label">Pass Rate</div>
+            <div class="stat-card-value" style="color: var(--primary);" id="statPassRate">0%</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-label">Top Scorer</div>
+            <div class="stat-card-value" style="color: var(--violet);" id="statTopScore">—</div>
+            <div class="stat-card-sub" id="statTopName">—</div>
+          </div>
+        </div>
+
+        <!-- Results Table Card (Compact Full-Width — Zero Horizontal Clipping) -->
+        <div class="card">
+          <div id="resultsLoading" class="empty-state hidden">
+            <span class="spinner spinner-lg" aria-hidden="true"></span>
+            <p style="margin-top: 12px;">Loading exam results...</p>
+          </div>
+
+          <div id="resultsEmpty" class="empty-state">
+            <div class="empty-state-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <line x1="3" y1="9" x2="21" y2="9"></line>
+              </svg>
+            </div>
+            <h3 id="resultsEmptyTitle">No Results Found</h3>
+            <p id="resultsEmptyText">Select an exam or upload an Excel spreadsheet in the Upload Results tab.</p>
+          </div>
+
+          <div id="resultsTableWrap" class="table-responsive hidden">
+            <table class="data-table zebra compact">
+              <thead id="resultsTableHead"></thead>
+              <tbody id="resultsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer-bottom" style="background: #ffffff; border-top: 1px solid var(--border); color: var(--text-muted);">
+      <div class="container-wide footer-inner">
+        <span>CDGI Result Portal &mdash; Chameli Devi Group of Institutions, Indore</span>
+        <span id="cppEngineStatus" class="mono" style="font-size: 0.78rem; color: var(--primary-dark); font-weight: 600;">⚡ C++17 WebAssembly Engine</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Edit Student Result Modal -->
+  <div id="editModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="editModalTitle">Edit Student Result</h3>
+        <button type="button" id="closeEditModalBtn" class="icon-btn" aria-label="Close modal">✕</button>
+      </div>
+
+      <form id="editResultForm" class="form-grid" novalidate>
+        <input type="hidden" id="editPrevEnrollment" />
+        <div class="form-grid form-grid-2">
+          <div class="form-group">
+            <label for="editEnrollment" class="form-label">Enrollment Number</label>
+            <input type="text" id="editEnrollment" class="input mono" required />
+          </div>
+          <div class="form-group">
+            <label for="editName" class="form-label">Student Name</label>
+            <input type="text" id="editName" class="input" required />
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label" style="display: block; margin-bottom: 10px;">Marks</label>
+          <div id="editSubjectInputs" class="form-grid form-grid-2"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancelEditBtn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" id="saveEditBtn" class="btn btn-primary">
+            <span>Save Changes</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-card" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3 id="confirmModalTitle">Confirm Action</h3>
+        <button type="button" id="closeConfirmModalBtn" class="icon-btn" aria-label="Close modal">✕</button>
+      </div>
+      <p id="confirmModalMessage" style="margin: 0; color: var(--text-secondary);"></p>
+      <div class="modal-actions">
+        <button type="button" id="cancelConfirmBtn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="proceedConfirmBtn" class="btn btn-danger-solid">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+  <!-- Offline SheetJS + Compiled C++17 WebAssembly Grading Engine -->
+  <script src="js/xlsx.full.min.js" defer></script>
+  <script src="js/wasm_bridge.js" defer></script>
+  <script src="js/models.js" defer></script>
+  <script src="js/faculty.js" defer></script>
+</body>
+</html>
