@@ -63,10 +63,10 @@ Campus Result/
 
 ## Team Members
 
-| Name | Enrollment No. | Role |
+| Name | Role | GitHub |
 | :--- | :--- | :--- |
-| **KULDEEP** | `0832CS251156` | Project Lead, OOP Architecture & Deployment |
-| **KRISHNA KUMAWAT** | `0832CS251150` | C++17 OOPM Engine & WebAssembly Integration |
-| **KRISHNA DUBEY** | `0832CS251149` | Frontend UI/UX & Official A4 Print Marksheet |
-| **KUNAL YADAV** | `0832CS251162` | Faculty Dashboard, Excel (SheetJS) & Data Storage |
-| **MOJAMMIL KHAN** | `0832CS251198` | Testing, Sample Dataset & Documentation |
+| **KULDEEP** | Architecture Design, Project Direction & GitHub Pages Deployment | [@thekuldeep24](https://github.com/thekuldeep24) |
+| **KRISHNA KUMAWAT** | Core C++17 OOPM Concepts & Grading Logic | [Add GitHub Profile](https://github.com/krishna-kumawat) |
+| **KRISHNA DUBEY** | Frontend, Faculty Dashboard & UI/UX Styling (CSS) | [Add GitHub Profile](https://github.com/krishna-dubey) |
+| **KUNAL YADAV** | Presentation Design (PPT), Visual Assets & Demo Flow | [Add GitHub Profile](https://github.com/kunal-yadav) |
+| **MOJAMMIL KHAN** | Testing, Sample Dataset & Documentation | [Add GitHub Profile](https://github.com/mojammil-khan) |
