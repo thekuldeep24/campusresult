@@ -9,8 +9,8 @@ A frontend-only Student Result Management System built for **Chameli Devi Group 
 ## Key Features
 
 - **Student Portal (`index.html`)**: Exam dropdown, case/space-insensitive enrollment search, live cross-tab updates, and an official CDGI A4-printable marksheet (`Print / Save PDF`).
-- **Faculty Panel (`faculty-login.html` → `faculty.html`)**: Protected with password `admin123` (`sessionStorage`), exam creation with max/pass marks and duplicate-name check, offline Excel (`.xlsx`/`.xls`/`.csv`) template download, row-numbered validation & preview table, manual add/edit/delete, Excel results export, and JSON backup import/export.
-- **Live C++17 Engine (`cpp/grade_engine.cpp` → `js/grade_engine.wasm`)**: Compiled to WebAssembly (1.7 KB) and invoked by `js/wasm_bridge.js` to calculate every student's Total, Percentage, Pass/Fail, Grade (`A+`–`F`), and Division inside the browser.
+- **Faculty Panel (`faculty-login.html` → `faculty.html`)**: Protected with password `admin123` (`sessionStorage`), exam creation with max/pass marks and duplicate-name check, offline Excel (`.xlsx`/`.xls`/`.csv`) template download, row-numbered validation & preview table, manual add/edit/delete, and Excel results export.
+- **Live C++17 Engine (`cpp/grade_engine.cpp` → `js/grade_engine.wasm`)**: Compiled to WebAssembly (1.9 KB) and invoked by `js/wasm_bridge.js` to calculate every student's Total, 10-Point CGPA, Pass/Fail, Grade (`A+`–`F`), and Division inside the browser.
 
 ---
 
@@ -37,7 +37,7 @@ Campus Result/
 ├── css/style.css              # Responsive UI & A4 @media print styles
 ├── js/
 │   ├── wasm_bridge.js         # Loads compiled C++17 WebAssembly grading engine
-│   ├── grade_engine.wasm      # Compiled C++17 WebAssembly binary (1.7 KB)
+│   ├── grade_engine.wasm      # Compiled C++17 WebAssembly binary (1.9 KB)
 │   ├── models.js              # ES6 OOP classes & localStorage store
 │   ├── student.js             # Public portal logic
 │   ├── faculty.js             # Faculty dashboard & SheetJS Excel logic

@@ -135,9 +135,6 @@
   const authGate = document.getElementById('authGate');
   const dashboardShell = document.getElementById('dashboardShell');
   const logoutBtn = document.getElementById('logoutBtn');
-  const exportJsonBtn = document.getElementById('exportJsonBtn');
-  const importJsonBtn = document.getElementById('importJsonBtn');
-  const importJsonInput = document.getElementById('importJsonInput');
   const cppEngineStatus = document.getElementById('cppEngineStatus');
 
   function refreshCppEngineStatus() {
@@ -677,7 +674,7 @@
         <th>Name</th>
         ${subjectHeaders}
         <th class="text-right">Total</th>
-        <th class="text-right">%</th>
+        <th class="text-right">CGPA</th>
         <th class="text-center">Grade</th>
         <th class="text-center">Status</th>
       </tr>
@@ -704,7 +701,7 @@
             <td class="col-name">${escapeHtml(r.student.name)}</td>
             ${markCells}
             <td class="text-right mono"><strong>${escapeHtml(r.total)}</strong>/${escapeHtml(r.maxTotal)}</td>
-            <td class="text-right mono">${Number(r.percentage).toFixed(1)}%</td>
+            <td class="text-right mono"><strong>${Number(r.cgpa).toFixed(2)}</strong></td>
             <td class="text-center"><span class="badge badge-grade">${escapeHtml(r.grade)}</span></td>
             <td class="text-center"><span class="badge ${isPass ? 'badge-pass' : 'badge-fail'}">${escapeHtml(r.status)}</span></td>
           </tr>
@@ -894,8 +891,12 @@
     const passedList = state.currentResults.filter((r) => r.status === 'PASS');
     const pool = passedList.length > 0 ? passedList : state.currentResults;
     if (pool.length > 0) {
-      const top = pool.reduce((best, cur) => (cur.percentage > best.percentage ? cur : best), pool[0]);
-      statTopScore.textContent = `${Number(top.percentage).toFixed(1)}%`;
+      const top = pool.reduce(
+        (best, cur) =>
+          cur.cgpa > best.cgpa || (cur.cgpa === best.cgpa && cur.total > best.total) ? cur : best,
+        pool[0]
+      );
+      statTopScore.textContent = `${Number(top.cgpa).toFixed(2)} CGPA`;
       statTopName.textContent = `${top.student.name} (${top.grade})`;
     } else {
       statTopScore.textContent = '—';
@@ -933,7 +934,7 @@
         <th>Student Name</th>
         ${subjectCols}
         <th class="text-right">Total</th>
-        <th class="text-right">%</th>
+        <th class="text-right">CGPA</th>
         <th class="text-center">Grade</th>
         <th class="text-center">Status</th>
         <th class="text-right">Actions</th>
@@ -953,7 +954,7 @@
             <td class="col-name">${escapeHtml(r.student.name)}</td>
             ${markCells}
             <td class="text-right mono"><strong>${escapeHtml(r.total)}</strong>/${escapeHtml(r.maxTotal)}</td>
-            <td class="text-right mono">${Number(r.percentage).toFixed(1)}%</td>
+            <td class="text-right mono"><strong>${Number(r.cgpa).toFixed(2)}</strong></td>
             <td class="text-center"><span class="badge badge-grade">${escapeHtml(r.grade)}</span></td>
             <td class="text-center"><span class="badge ${isPass ? 'badge-pass' : 'badge-fail'}">${escapeHtml(r.status)}</span></td>
             <td class="text-right">
@@ -1014,7 +1015,7 @@
       ...exam.subjects.map((s) => `${s.name} (/${s.maxMarks})`),
       'Total',
       'Max Total',
-      'Percentage (%)',
+      'CGPA (10-Pt)',
       'Grade',
       'Status',
     ];
@@ -1025,7 +1026,7 @@
       ...exam.subjects.map((s) => r.marks[s.name]),
       r.total,
       r.maxTotal,
-      Number(r.percentage),
+      Number(r.cgpa),
       r.grade,
       r.status,
     ]);
@@ -1136,50 +1137,6 @@
     } catch (err) {
       showToast(err.message || 'Could not update result.', 'error');
     }
-  });
-
-  /* ── Export & Import JSON (Move Data Between Devices) ───────────────────── */
-  exportJsonBtn.addEventListener('click', () => {
-    const json = ResultStore.exportJSON();
-    const today = new Date().toISOString().slice(0, 10);
-    triggerFileDownload(`cdgi-result-backup-${today}.json`, json, 'application/json');
-    showToast('Exported all exams and results to JSON.', 'success');
-  });
-
-  importJsonBtn.addEventListener('click', () => {
-    importJsonInput.value = '';
-    importJsonInput.click();
-  });
-
-  importJsonInput.addEventListener('change', () => {
-    const file = importJsonInput.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const preview = ResultStore.validateImportJSON(String(reader.result || ''));
-        openConfirmModal(
-          'Import JSON Backup',
-          `Ready to import ${preview.examCount} exam(s) and ${preview.resultCount} student result(s) from "${file.name}". This will replace your current browser data. Continue?`,
-          'Import Data',
-          'btn-primary',
-          () => {
-            ResultStore.applyImportData(preview.data);
-            loadExams();
-            loadResultsForExam(state.selectedResultsExamId);
-            showToast(
-              `Imported ${preview.examCount} exam(s) and ${preview.resultCount} result(s).`,
-              'success'
-            );
-          }
-        );
-      } catch (err) {
-        showToast(err.message || 'Invalid JSON backup file.', 'error');
-      }
-    };
-    reader.onerror = () => showToast('Failed to read JSON file.', 'error');
-    reader.readAsText(file);
   });
 
   /* ── Confirm Modal ──────────────────────────────────────────────────────── */

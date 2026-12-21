@@ -1,18 +1,15 @@
 /**
  * ============================================================================
- * CDGI Result Portal - Live C++ WebAssembly Grading Engine (cpp/grade_engine.cpp)
+ * CDGI Result Portal - Live C++ WebAssembly CGPA Engine (cpp/grade_engine.cpp)
  * ============================================================================
- * This C++17 file is compiled directly into WebAssembly (js/grade_engine.wasm)
- * and runs LIVE inside the browser to compute every student's marksheet:
- *   - Total Marks, Max Total, Percentage, Pass/Fail, Letter Grade, Division
+ * Compiled directly into WebAssembly (js/grade_engine.wasm) and runs LIVE
+ * inside the browser to compute every student's marksheet on a 10-point CGPA scale:
+ *   - Total Marks, Max Total, CGPA (0.00 - 10.00), Pass/Fail, Grade, Division
  *
- * Compile command (Clang + LLD -> WebAssembly):
- *   clang++ --target=wasm32 -std=c++17 -O2 -nostdlib -fno-exceptions -fno-rtti ^
- *     "-Wl,--no-entry" "-Wl,--export=resetSubjects" "-Wl,--export=addSubjectMark" ^
- *     "-Wl,--export=evaluateMarksheet" "-Wl,--export=getTotal" "-Wl,--export=getMaxTotal" ^
- *     "-Wl,--export=getPercentage" "-Wl,--export=getIsPassed" "-Wl,--export=getGradeCode" ^
- *     "-Wl,--export=getDivisionCode" "-Wl,--export=getEvaluationCount" ^
- *     cpp/grade_engine.cpp -o js/grade_engine.wasm
+ * RGPV / AICTE 10-Point Subject Grade Point Scale:
+ *   Obtained < Pass Marks -> 0 (F)
+ *   >= 90% -> 10 (A+)  |  >= 80% -> 9 (A)   |  >= 70% -> 8 (B+)
+ *   >= 60% ->  7 (B)   |  >= 50% -> 6 (C+)  |  >= 40% -> 5 (C)  |  Pass -> 4 (D)
  *
  * OOPM Concepts Demonstrated Live in Browser Execution:
  *   1. Abstraction   -> Abstract base class `Evaluator` with pure virtual methods
@@ -51,7 +48,7 @@ class Evaluator {
 public:
     virtual double calculateTotal() const = 0;
     virtual double calculateMaxTotal() const = 0;
-    virtual double calculatePercentage() const = 0;
+    virtual double calculateCGPA() const = 0;
     virtual int isPassed() const = 0;
     virtual int getGradeCode() const = 0;
     virtual int getDivisionCode() const = 0;
@@ -71,8 +68,21 @@ private:
     // Static member shared across all evaluations in the C++ WASM module
     static int evaluationCount;
 
+    // Encapsulated helper: converts a single subject score to 10-point Grade Point
+    static int subjectGradePoint(double obtained, double maxVal, double passVal) {
+        if (maxVal <= 0.0 || obtained < passVal) return 0;
+        double pct = (obtained / maxVal) * 100.0;
+        if (pct >= 90.0) return 10;
+        if (pct >= 80.0) return 9;
+        if (pct >= 70.0) return 8;
+        if (pct >= 60.0) return 7;
+        if (pct >= 50.0) return 6;
+        if (pct >= 40.0) return 5;
+        return 4;
+    }
+
 public:
-    // Constructor initializes object state and vtable cleanly
+    // Constructor initializes object state, vtable, and increments static counter
     MarksheetEvaluator(const SubjectInput* inputs, int count) : subjectCount(0) {
         int limit = count > MAX_SUBJECTS ? MAX_SUBJECTS : count;
         for (int i = 0; i < limit; i++) {
@@ -109,10 +119,16 @@ public:
         return roundTwo(sum);
     }
 
-    double calculatePercentage() const override {
-        double maxTotal = calculateMaxTotal();
-        if (maxTotal <= 0.0) return 0.0;
-        return roundTwo((calculateTotal() / maxTotal) * 100.0);
+    // Computes 10-point CGPA as average of subject grade points (0.00 to 10.00)
+    double calculateCGPA() const override {
+        if (subjectCount <= 0) return 0.0;
+        double gpSum = 0.0;
+        for (int i = 0; i < subjectCount; i++) {
+            gpSum += static_cast<double>(
+                subjectGradePoint(obtainedMarks[i], maxMarks[i], passMarks[i])
+            );
+        }
+        return roundTwo(gpSum / static_cast<double>(subjectCount));
     }
 
     // Student passes only when every subject meets its configured passMarks
@@ -126,25 +142,25 @@ public:
         return 1;
     }
 
-    // Grade codes: 6=A+, 5=A, 4=B+, 3=B, 2=C, 1=D, 0=F
+    // Grade codes based on 10-point CGPA: 6=A+, 5=A, 4=B+, 3=B, 2=C+, 1=C, 0=F
     int getGradeCode() const override {
         if (!isPassed()) return 0;
-        double pct = calculatePercentage();
-        if (pct >= 90.0) return 6;
-        if (pct >= 80.0) return 5;
-        if (pct >= 70.0) return 4;
-        if (pct >= 60.0) return 3;
-        if (pct >= 50.0) return 2;
+        double cgpa = calculateCGPA();
+        if (cgpa >= 9.0) return 6;
+        if (cgpa >= 8.0) return 5;
+        if (cgpa >= 7.0) return 4;
+        if (cgpa >= 6.0) return 3;
+        if (cgpa >= 5.0) return 2;
         return 1;
     }
 
-    // Division codes: 4=Distinction, 3=First Div, 2=Second Div, 1=Pass, 0=Fail
+    // Division codes based on CGPA: 4=Distinction, 3=First Div, 2=Second Div, 1=Pass, 0=Fail
     int getDivisionCode() const override {
         if (!isPassed()) return 0;
-        double pct = calculatePercentage();
-        if (pct >= 75.0) return 4;
-        if (pct >= 60.0) return 3;
-        if (pct >= 45.0) return 2;
+        double cgpa = calculateCGPA();
+        if (cgpa >= 7.5) return 4;
+        if (cgpa >= 6.5) return 3;
+        if (cgpa >= 5.0) return 2;
         return 1;
     }
 
@@ -161,7 +177,7 @@ int gInputCount = 0;
 
 double gLastTotal = 0.0;
 double gLastMaxTotal = 0.0;
-double gLastPercentage = 0.0;
+double gLastCGPA = 0.0;
 int gLastPassed = 0;
 int gLastGradeCode = 0;
 int gLastDivisionCode = 0;
@@ -193,7 +209,7 @@ void evaluateMarksheet() {
 
     gLastTotal = eval->calculateTotal();
     gLastMaxTotal = eval->calculateMaxTotal();
-    gLastPercentage = eval->calculatePercentage();
+    gLastCGPA = eval->calculateCGPA();
     gLastPassed = eval->isPassed();
     gLastGradeCode = eval->getGradeCode();
     gLastDivisionCode = eval->getDivisionCode();
@@ -201,7 +217,7 @@ void evaluateMarksheet() {
 
 double getTotal() { return gLastTotal; }
 double getMaxTotal() { return gLastMaxTotal; }
-double getPercentage() { return gLastPercentage; }
+double getCGPA() { return gLastCGPA; }
 int getIsPassed() { return gLastPassed; }
 int getGradeCode() { return gLastGradeCode; }
 int getDivisionCode() { return gLastDivisionCode; }

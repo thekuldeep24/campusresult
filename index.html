@@ -53,7 +53,7 @@
       </div>
       <h1>CDGI Result Portal</h1>
       <p>
-        Check your subject-wise marksheet, percentage, grade, and download or print your official A4 Statement of Marks instantly.
+        Check your subject-wise marksheet, 10-point CGPA, grade, and download or print your official A4 Statement of Marks instantly.
       </p>
     </div>
   </section>
@@ -186,7 +186,7 @@
                   <th class="text-right">Obtained</th>
                   <th class="text-right">Pass Marks</th>
                   <th class="text-right">Max Marks</th>
-                  <th class="text-right">Percentage</th>
+                  <th class="text-right">Grade Pt (10)</th>
                   <th class="text-center">Status</th>
                 </tr>
               </thead>
@@ -201,8 +201,8 @@
               <div class="summary-tile-value" id="msTotal">—</div>
             </div>
             <div class="summary-tile">
-              <div class="summary-tile-label">Percentage</div>
-              <div class="summary-tile-value" id="msPercentage">—</div>
+              <div class="summary-tile-label">CGPA (10-Pt)</div>
+              <div class="summary-tile-value" id="msCgpa">—</div>
             </div>
             <div class="summary-tile">
               <div class="summary-tile-label">Grade</div>
@@ -218,7 +218,7 @@
           <div class="marksheet-remark-bar">
             <div><strong>Remark / Division:</strong> <span id="msRemark">—</span></div>
             <div style="font-size: 0.78rem; color: var(--text-secondary);">
-              Grade Scale: A+ (&ge;90%) &bull; A (&ge;80%) &bull; B+ (&ge;70%) &bull; B (&ge;60%) &bull; C (&ge;50%) &bull; D (Pass) &bull; F (Fail)
+              10-Point CGPA Scale: A+ (&ge;9.0) &bull; A (&ge;8.0) &bull; B+ (&ge;7.0) &bull; B (&ge;6.0) &bull; C+ (&ge;5.0) &bull; C (Pass) &bull; F (Fail)
             </div>
           </div>
 
@@ -277,8 +277,8 @@
               <polyline points="22 4 12 14.01 9 11.01"></polyline>
             </svg>
           </div>
-          <h3>Automatic Grading</h3>
-          <p>Computes subject-wise status, total marks, exact percentage, division remark, and final letter grade.</p>
+          <h3>Automatic CGPA Grading</h3>
+          <p>Computes subject-wise grade points, total marks, 10-point CGPA, division remark, and final letter grade.</p>
         </div>
       </div>
 
@@ -333,12 +333,12 @@
         </div>
 
         <div class="footer-col">
-          <h4>Grading System</h4>
+          <h4>10-Point CGPA Scale</h4>
           <ul class="footer-list">
-            <li><strong>A+</strong> : 90% &amp; above (Distinction)</li>
-            <li><strong>A</strong> : 80% &ndash; 89.99% (First Division)</li>
-            <li><strong>B+ / B</strong> : 60% &ndash; 79.99% (First Division)</li>
-            <li><strong>C / D</strong> : Pass Marks &ndash; 59.99%</li>
+            <li><strong>A+</strong> : 9.00 &ndash; 10.00 CGPA (Distinction)</li>
+            <li><strong>A</strong> : 8.00 &ndash; 8.99 CGPA (Distinction)</li>
+            <li><strong>B+ / B</strong> : 6.00 &ndash; 7.99 CGPA (First Div.)</li>
+            <li><strong>C+ / C</strong> : 4.00 &ndash; 5.99 CGPA (Pass)</li>
             <li><strong>F</strong> : Below subject pass marks (FAIL)</li>
           </ul>
         </div>

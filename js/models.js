@@ -396,13 +396,36 @@ class Result {
   }
 
   /**
-   * Abstraction: computes overall percentage rounded to 2 decimal places (via C++ WASM).
+   * Helper: converts a single subject score to the 10-point RGPV/AICTE grade point scale.
    */
-  calculatePercentage() {
-    if (this.#cppEval) return this.#cppEval.percentage;
-    const maxTotal = this.calculateMaxTotal();
-    if (maxTotal <= 0) return 0;
-    return roundTwo((this.calculateTotal() / maxTotal) * 100);
+  static getSubjectGradePoint(obtained, maxMarks, passMarks) {
+    if (maxMarks <= 0 || obtained < passMarks) return 0;
+    const pct = (obtained / maxMarks) * 100;
+    if (pct >= 90) return 10;
+    if (pct >= 80) return 9;
+    if (pct >= 70) return 8;
+    if (pct >= 60) return 7;
+    if (pct >= 50) return 6;
+    if (pct >= 40) return 5;
+    return 4;
+  }
+
+  /**
+   * Abstraction: computes 10-point CGPA (0.00 - 10.00) via compiled C++17 WebAssembly.
+   */
+  calculateCGPA() {
+    if (this.#cppEval) return this.#cppEval.cgpa;
+    const subjects = this.#exam.subjects;
+    if (subjects.length === 0) return 0;
+    let gpSum = 0;
+    for (const subject of subjects) {
+      gpSum += Result.getSubjectGradePoint(
+        this.#marks[subject.name],
+        subject.maxMarks,
+        subject.passMarks
+      );
+    }
+    return roundTwo(gpSum / subjects.length);
   }
 
   /**
@@ -421,29 +444,29 @@ class Result {
   }
 
   /**
-   * Abstraction: encapsulates grading rules (evaluated by C++ MarksheetEvaluator).
+   * Abstraction: encapsulates 10-point CGPA grading rules (evaluated by C++ MarksheetEvaluator).
    */
   getGrade() {
     if (this.#cppEval) return this.#cppEval.grade;
     if (!this.isPassed()) {
       return 'F';
     }
-    const pct = this.calculatePercentage();
-    if (pct >= 90) return 'A+';
-    if (pct >= 80) return 'A';
-    if (pct >= 70) return 'B+';
-    if (pct >= 60) return 'B';
-    if (pct >= 50) return 'C';
-    return 'D';
+    const cgpa = this.calculateCGPA();
+    if (cgpa >= 9.0) return 'A+';
+    if (cgpa >= 8.0) return 'A';
+    if (cgpa >= 7.0) return 'B+';
+    if (cgpa >= 6.0) return 'B';
+    if (cgpa >= 5.0) return 'C+';
+    return 'C';
   }
 
   getDivision() {
     if (this.#cppEval) return this.#cppEval.division;
     if (!this.isPassed()) return 'Fail — Needs Improvement / Supplementary';
-    const pct = this.calculatePercentage();
-    if (pct >= 75) return 'Passed with Distinction (First Division with Honours)';
-    if (pct >= 60) return 'Passed — First Division';
-    if (pct >= 45) return 'Passed — Second Division';
+    const cgpa = this.calculateCGPA();
+    if (cgpa >= 7.5) return 'Passed with Distinction (First Division with Honours)';
+    if (cgpa >= 6.5) return 'Passed — First Division';
+    if (cgpa >= 5.0) return 'Passed — Second Division';
     return 'Passed';
   }
 
@@ -454,14 +477,14 @@ class Result {
   getSubjectBreakdown() {
     return this.#exam.subjects.map((subject) => {
       const obtained = this.#marks[subject.name];
-      const percentage = roundTwo((obtained / subject.maxMarks) * 100);
       const passed = obtained >= subject.passMarks;
+      const gradePoint = Result.getSubjectGradePoint(obtained, subject.maxMarks, subject.passMarks);
       return {
         subject: subject.name,
         obtained,
         maxMarks: subject.maxMarks,
         passMarks: subject.passMarks,
-        percentage,
+        gradePoint,
         status: passed ? 'PASS' : 'FAIL',
       };
     });
@@ -487,7 +510,7 @@ class Result {
       subjects: this.getSubjectBreakdown(),
       total: this.calculateTotal(),
       maxTotal: this.calculateMaxTotal(),
-      percentage: this.calculatePercentage(),
+      cgpa: this.calculateCGPA(),
       grade: this.getGrade(),
       division: this.getDivision(),
       status: this.getStatus(),
@@ -934,78 +957,6 @@ class ResultStore {
       updatedCount,
       totalCount: addedCount + updatedCount,
     };
-  }
-
-  /* ── Export & Import JSON (Move Data Between Devices) ───────────────────── */
-
-  static exportJSON() {
-    const db = ResultStore.#readRaw();
-    return JSON.stringify(
-      {
-        app: 'Campus Result',
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        exams: db.exams,
-        results: db.results,
-      },
-      null,
-      2
-    );
-  }
-
-  static validateImportJSON(jsonText) {
-    let parsed;
-    try {
-      parsed = JSON.parse(jsonText);
-    } catch {
-      throw new Error('The selected file is not valid JSON.');
-    }
-
-    if (!parsed || typeof parsed !== 'object' || typeof parsed.exams !== 'object') {
-      throw new Error('Invalid Campus Result backup format (missing "exams" object).');
-    }
-
-    const validatedExams = {};
-    const validatedResults = {};
-    let examCount = 0;
-    let resultCount = 0;
-
-    for (const rawExam of Object.values(parsed.exams)) {
-      const exam = Exam.fromJSON(rawExam);
-      validatedExams[exam.id] = exam.toJSON();
-      validatedResults[exam.id] = {};
-      examCount++;
-
-      const rawExamResults = parsed.results?.[exam.id] || {};
-      if (rawExamResults && typeof rawExamResults === 'object') {
-        for (const rawRec of Object.values(rawExamResults)) {
-          const student = new Student(rawRec.name, rawRec.enrollment);
-          const result = new Result({
-            student,
-            exam,
-            marks: rawRec.marks,
-            updatedAt: rawRec.updatedAt,
-          });
-          const storageRec = result.toStorageRecord();
-          validatedResults[exam.id][storageRec.enrollment] = storageRec;
-          resultCount++;
-        }
-      }
-    }
-
-    return {
-      examCount,
-      resultCount,
-      data: {
-        version: 1,
-        exams: validatedExams,
-        results: validatedResults,
-      },
-    };
-  }
-
-  static applyImportData(validatedData) {
-    ResultStore.#writeRaw(validatedData);
   }
 }
 

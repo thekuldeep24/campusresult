@@ -39,7 +39,7 @@
   const msStatusBadge = document.getElementById('msStatusBadge');
   const msTableBody = document.getElementById('msTableBody');
   const msTotal = document.getElementById('msTotal');
-  const msPercentage = document.getElementById('msPercentage');
+  const msCgpa = document.getElementById('msCgpa');
   const msGrade = document.getElementById('msGrade');
   const msOutcome = document.getElementById('msOutcome');
   const msRemark = document.getElementById('msRemark');
@@ -145,7 +145,7 @@
             <td class="text-right mono"><strong>${escapeHtml(item.obtained)}</strong></td>
             <td class="text-right mono">${escapeHtml(item.passMarks)}</td>
             <td class="text-right mono">${escapeHtml(item.maxMarks)}</td>
-            <td class="text-right mono">${Number(item.percentage).toFixed(2)}%</td>
+            <td class="text-right mono"><strong>${escapeHtml(item.gradePoint)}</strong> / 10</td>
             <td class="text-center">
               <span class="badge ${subPass ? 'badge-pass' : 'badge-fail'}">${escapeHtml(item.status)}</span>
             </td>
@@ -155,7 +155,7 @@
       .join('');
 
     msTotal.textContent = `${result.total} / ${result.maxTotal}`;
-    msPercentage.textContent = `${Number(result.percentage).toFixed(2)}%`;
+    msCgpa.textContent = `${Number(result.cgpa).toFixed(2)} / 10`;
     msGrade.innerHTML = `<span class="badge badge-grade" style="font-size: 1rem; padding: 5px 16px;">${escapeHtml(result.grade)}</span>`;
     msOutcome.innerHTML = `<span class="badge ${isPass ? 'badge-pass' : 'badge-fail'}" style="font-size: 0.92rem; padding: 5px 14px;">${escapeHtml(result.status)}</span>`;
 
