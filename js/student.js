@@ -39,7 +39,7 @@
   const msStatusBadge = document.getElementById('msStatusBadge');
   const msTableBody = document.getElementById('msTableBody');
   const msTotal = document.getElementById('msTotal');
-  const msCgpa = document.getElementById('msCgpa');
+  const msCgpa = document.getElementById('msCgpa') || document.getElementById('msPercentage');
   const msGrade = document.getElementById('msGrade');
   const msOutcome = document.getElementById('msOutcome');
   const msRemark = document.getElementById('msRemark');
@@ -127,36 +127,44 @@
       year: 'numeric',
     });
 
-    msPrintDate.textContent = todayFormatted;
-    msStudentName.textContent = result.student?.name || '—';
-    msEnrollment.textContent = result.student?.enrollment || '—';
-    msExamName.textContent = result.examName || '—';
+    if (msPrintDate) msPrintDate.textContent = todayFormatted;
+    if (msStudentName) msStudentName.textContent = result.student?.name || '—';
+    if (msEnrollment) msEnrollment.textContent = result.student?.enrollment || '—';
+    if (msExamName) msExamName.textContent = result.examName || '—';
 
-    msStatusBadge.textContent = result.status;
-    msStatusBadge.className = `badge ${isPass ? 'badge-pass' : 'badge-fail'}`;
+    if (msStatusBadge) {
+      msStatusBadge.textContent = result.status;
+      msStatusBadge.className = `badge ${isPass ? 'badge-pass' : 'badge-fail'}`;
+    }
 
-    msTableBody.innerHTML = (result.subjects || [])
-      .map((item, idx) => {
-        const subPass = item.status === 'PASS';
-        return `
-          <tr>
-            <td class="mono">${idx + 1}</td>
-            <td><strong>${escapeHtml(item.subject)}</strong></td>
-            <td class="text-right mono"><strong>${escapeHtml(item.obtained)}</strong></td>
-            <td class="text-right mono">${escapeHtml(item.maxMarks)}</td>
-            <td class="text-right mono"><strong>${escapeHtml(item.gradePoint)}</strong> / 10</td>
-            <td class="text-center">
-              <span class="badge ${subPass ? 'badge-pass' : 'badge-fail'}">${escapeHtml(item.status)}</span>
-            </td>
-          </tr>
-        `;
-      })
-      .join('');
+    if (msTableBody) {
+      msTableBody.innerHTML = (result.subjects || [])
+        .map((item, idx) => {
+          const subPass = item.status === 'PASS';
+          return `
+            <tr>
+              <td class="mono">${idx + 1}</td>
+              <td><strong>${escapeHtml(item.subject)}</strong></td>
+              <td class="text-right mono"><strong>${escapeHtml(item.obtained)}</strong></td>
+              <td class="text-right mono">${escapeHtml(item.maxMarks)}</td>
+              <td class="text-right mono"><strong>${escapeHtml(item.gradePoint)}</strong> / 10</td>
+              <td class="text-center">
+                <span class="badge ${subPass ? 'badge-pass' : 'badge-fail'}">${escapeHtml(item.status)}</span>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
 
-    msTotal.textContent = `${result.total} / ${result.maxTotal}`;
-    msCgpa.textContent = `${Number(result.cgpa).toFixed(2)} / 10`;
-    msGrade.innerHTML = `<span class="badge badge-grade" style="font-size: 1rem; padding: 5px 16px;">${escapeHtml(result.grade)}</span>`;
-    msOutcome.innerHTML = `<span class="badge ${isPass ? 'badge-pass' : 'badge-fail'}" style="font-size: 0.92rem; padding: 5px 14px;">${escapeHtml(result.status)}</span>`;
+    if (msTotal) msTotal.textContent = `${result.total} / ${result.maxTotal}`;
+    if (msCgpa) msCgpa.textContent = `${Number(result.cgpa).toFixed(2)} / 10`;
+    if (msGrade) {
+      msGrade.innerHTML = `<span class="badge badge-grade" style="font-size: 1rem; padding: 5px 16px;">${escapeHtml(result.grade)}</span>`;
+    }
+    if (msOutcome) {
+      msOutcome.innerHTML = `<span class="badge ${isPass ? 'badge-pass' : 'badge-fail'}" style="font-size: 0.92rem; padding: 5px 14px;">${escapeHtml(result.status)}</span>`;
+    }
 
     if (msRemark) {
       msRemark.textContent =
