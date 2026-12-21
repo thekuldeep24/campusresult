@@ -9,6 +9,7 @@ A **100% frontend-only** Student Result Management System built for **Chameli De
 1. Open the **`Campus Result`** folder.
 2. Double-click **`index.html`** to launch the **CDGI Result Portal**.
 3. Open the Faculty / Admin Panel by clicking the subtle **`Admin`** link at the bottom-right of `index.html` (or opening **`faculty-login.html`** directly):
+   - **Default Admin Password:** `admin123` *(configurable at the top of `js/faculty.js`)*
 
 ---
 
