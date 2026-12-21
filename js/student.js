@@ -143,7 +143,6 @@
             <td class="mono">${idx + 1}</td>
             <td><strong>${escapeHtml(item.subject)}</strong></td>
             <td class="text-right mono"><strong>${escapeHtml(item.obtained)}</strong></td>
-            <td class="text-right mono">${escapeHtml(item.passMarks)}</td>
             <td class="text-right mono">${escapeHtml(item.maxMarks)}</td>
             <td class="text-right mono"><strong>${escapeHtml(item.gradePoint)}</strong> / 10</td>
             <td class="text-center">

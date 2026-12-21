@@ -348,7 +348,7 @@ class Result {
     this.#marks = validatedMarks;
     this.#updatedAt = updatedAt || new Date().toISOString();
 
-    // Compute Total, Percentage, Pass/Fail, Grade, and Division using compiled C++ WebAssembly engine
+    // Compute Total, 10-Point CGPA, Pass/Fail, Grade, and Division using compiled C++ WebAssembly engine
     const cppEntries = exam.subjects.map((sub) => ({
       obtained: validatedMarks[sub.name],
       maxMarks: sub.maxMarks,
