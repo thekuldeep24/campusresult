@@ -1,6 +1,8 @@
 # CDGI Result Portal — Chameli Devi Group of Institutions, Indore
 
-A **100% frontend-only** Student Result Management System built for **Chameli Devi Group of Institutions (CDGI), Indore** as an OOPM (Object-Oriented Programming & Methodology) project. No Node.js, no `npm install`, no database, and no build step — works completely offline by double-clicking **`index.html`**.
+**Live Website:** [https://thekuldeep24.github.io/campusresult/index.html](https://thekuldeep24.github.io/campusresult/index.html)
+
+A **100% frontend-only** Student Result Management System built for **Chameli Devi Group of Institutions (CDGI), Indore** as an OOPM (Object-Oriented Programming & Methodology) project. Powered by a live **C++17 WebAssembly grading engine**, no Node.js, no `npm install`, no database, and no build step — works completely offline by double-clicking **`index.html`** or live on GitHub Pages.
 
 ---
 
@@ -61,7 +63,7 @@ clang++ --target=wasm32 -std=c++17 -Oz -nostdlib -fno-exceptions -fno-rtti ^
 ### GitHub Pages (C++ WebAssembly Works Automatically!)
 1. Push this entire folder to a GitHub repository (including `js/grade_engine.wasm` and `js/wasm_bridge.js`).
 2. Go to **Repository → Settings → Pages** → choose **Branch: `main` / `/ (root)`** → click **Save**.
-3. Your site goes live at `https://<username>.github.io/<repo-name>/` — the compiled C++17 WebAssembly grading engine runs automatically in every visitor's browser with zero server setup!
+3. Live deployment: **[https://thekuldeep24.github.io/campusresult/index.html](https://thekuldeep24.github.io/campusresult/index.html)** — the compiled C++17 WebAssembly grading engine runs automatically in every visitor's browser with zero server setup!
 
 ### Vercel (Drag & Drop)
 1. Sign in at [vercel.com](https://vercel.com/) and open [vercel.com/new](https://vercel.com/new).
