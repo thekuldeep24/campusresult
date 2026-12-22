@@ -107,10 +107,9 @@
 
     examSelect.innerHTML = [
       '<option value="">Select an examination...</option>',
-      ...exams.map((exam) => {
-        const tag = exam.evaluationType === 'cgpa' ? ' [RGPV CGPA]' : ' [Mid-Sem Marks]';
-        return `<option value="${escapeHtml(exam.id)}">${escapeHtml(exam.name + tag)}</option>`;
-      }),
+      ...exams.map(
+        (exam) => `<option value="${escapeHtml(exam.id)}">${escapeHtml(exam.name)}</option>`
+      ),
     ].join('');
 
     const stillExists = exams.some((e) => e.id === previousValue);
@@ -160,15 +159,17 @@
         msTableBody.innerHTML = (result.subjects || [])
           .map((item, idx) => {
             const subPass = item.status === 'PASS';
+            // Show Grade for passed subjects; show actual marks (F · 24/100) only for failed subjects!
+            const gradeDisplay = subPass
+              ? `<span class="badge badge-grade">${escapeHtml(item.grade)}</span>`
+              : `<span class="badge badge-fail">F (${escapeHtml(item.obtained)}/${escapeHtml(item.maxMarks)})</span>`;
             return `
               <tr>
                 <td class="mono">${idx + 1}</td>
                 <td><strong>${escapeHtml(item.subject)}</strong></td>
                 <td class="text-right mono">${escapeHtml(item.totalCredit)}</td>
                 <td class="text-right mono"><strong>${escapeHtml(item.earnedCredit)}</strong></td>
-                <td class="text-center">
-                  <span class="badge ${subPass ? 'badge-grade' : 'badge-fail'}">${escapeHtml(item.grade)}</span>
-                </td>
+                <td class="text-center">${gradeDisplay}</td>
               </tr>
             `;
           })

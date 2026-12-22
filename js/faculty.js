@@ -1,9 +1,9 @@
 /**
  * CDGI Result Portal - Dual-Mode Faculty Portal Script (js/faculty.js)
  *
- * Supports both:
- *   1. Marks-Based Exams (Mid-Semester Tests, e.g. out of 20)
- *   2. Credit & Grade-Based Exams (RGPV Semester SGPA / CGPA)
+ * Supports two clean evaluation systems (faculty enters numeric marks in both):
+ *   1. 'marks' -> Marks-Based System (e.g. MST 1 out of 20)
+ *   2. 'cgpa'  -> Grading System (e.g. Semester 3 out of 100, Pass 33 -> auto RGPV Grades, SGPA & CGPA)
  * Powered by SheetJS (offline .xlsx) + live C++17 WebAssembly engine.
  */
 
@@ -18,33 +18,11 @@
     Exam,
     Result,
     ResultStore,
-    VALID_RGPV_GRADE_LIST,
     normalizeEnrollment,
   } = window.CampusModels;
 
   const page = document.body.dataset.page;
   const toastContainer = document.getElementById('toastContainer');
-
-  // Official 17-student CDGI CS batch roster (sorted by enrollment)
-  const SAMPLE_BATCH_STUDENTS = [
-    { enrollment: '0832CS251137', name: 'KESHAV SHARMA', ratios: [0.92, 0.89, 0.94, 0.90, 0.91, 0.95], grades: ['A+', 'A', 'A+', 'A+', 'A+', 'A+'], cgpa: 9.45 },
-    { enrollment: '0832CS251139', name: 'KESHVENDRA AHIRWAL', ratios: [0.84, 0.80, 0.82, 0.86, 0.79, 0.85], grades: ['A', 'A', 'A', 'A', 'B+', 'A'], cgpa: 8.65 },
-    { enrollment: '0832CS251140', name: 'KHUSHI BAMNIYA', ratios: [0.91, 0.93, 0.88, 0.92, 0.95, 0.94], grades: ['A+', 'A+', 'A', 'A+', 'A+', 'A+'], cgpa: 9.52 },
-    { enrollment: '0832CS251141', name: 'KHYATI DEVKAR', ratios: [0.78, 0.75, 0.81, 0.74, 0.77, 0.84], grades: ['B+', 'B+', 'A', 'B+', 'B+', 'A'], cgpa: 8.15 },
-    { enrollment: '0832CS251142', name: 'KIRTAN PATIDAR', ratios: [0.69, 0.72, 0.65, 0.70, 0.68, 0.75], grades: ['B', 'B+', 'B', 'B+', 'B', 'B+'], cgpa: 7.35 },
-    { enrollment: '0832CS251143', name: 'KIRTAN SHAHANI', ratios: [0.86, 0.83, 0.85, 0.81, 0.88, 0.90], grades: ['A', 'A', 'A', 'A', 'A', 'A+'], cgpa: 8.92 },
-    { enrollment: '0832CS251144', name: 'KRASHNA GAYAKWAD', ratios: [0.61, 0.58, 0.64, 0.60, 0.62, 0.72], grades: ['B', 'C+', 'B', 'B', 'B', 'B+'], cgpa: 6.95 },
-    { enrollment: '0832CS251146', name: 'KRATIK RAJPUT', ratios: [0.74, 0.71, 0.76, 0.73, 0.70, 0.80], grades: ['B+', 'B+', 'B+', 'B+', 'B+', 'A'], cgpa: 7.90 },
-    { enrollment: '0832CS251147', name: 'KRISH KUSHWAH', failOne: true, ratios: [0.66, 0.60, 0.55, 0.62, 0.58, 0.70], grades: ['B', 'F', 'C+', 'B', 'C+', 'B+'], cgpa: 5.80 },
-    { enrollment: '0832CS251148', name: 'KRISHNA CHOUHAN', ratios: [0.54, 0.52, 0.50, 0.57, 0.53, 0.68], grades: ['C+', 'C+', 'C+', 'C+', 'C+', 'B'], cgpa: 6.20 },
-    { enrollment: '0832CS251149', name: 'KRISHNA DUBEY', ratios: [0.85, 0.82, 0.88, 0.84, 0.86, 0.92], grades: ['A', 'A', 'A', 'A', 'A', 'A+'], cgpa: 8.85 },
-    { enrollment: '0832CS251150', name: 'KRISHNA KUMAWAT', ratios: [0.88, 0.86, 0.90, 0.84, 0.85, 0.91], grades: ['A', 'A', 'A+', 'A', 'A', 'A+'], cgpa: 9.02 },
-    { enrollment: '0832CS251151', name: 'KRISHNA NAIYER', failAll: true, ratios: [0.24, 0.27, 0.22, 0.25, 0.26, 0.25], grades: ['F', 'F', 'F', 'F', 'F', 'F'], cgpa: 0.00 },
-    { enrollment: '0832CS251152', name: 'KRISHNA VISHWKARMA', ratios: [0.47, 0.45, 0.44, 0.49, 0.46, 0.62], grades: ['C', 'C', 'C', 'C', 'C', 'B'], cgpa: 5.40 },
-    { enrollment: '0832CS251154', name: 'KRITIKA CHOUHAN', ratios: [0.89, 0.87, 0.90, 0.86, 0.91, 0.93], grades: ['A', 'A', 'A+', 'A', 'A+', 'A+'], cgpa: 9.18 },
-    { enrollment: '0832CS251155', name: 'KU.RASHMI RATHOD', ratios: [0.76, 0.78, 0.73, 0.75, 0.79, 0.85], grades: ['B+', 'B+', 'B+', 'B+', 'B+', 'A'], cgpa: 8.10 },
-    { enrollment: '0832CS251156', name: 'KULDEEP', ratios: [0.95, 0.92, 0.94, 0.91, 0.96, 0.95], grades: ['A+', 'A+', 'A+', 'A+', 'A+', 'A+'], cgpa: 9.68 },
-  ];
 
   function isLoggedIn() {
     return sessionStorage.getItem(SESSION_KEY) === 'true';
@@ -71,12 +49,6 @@
       toast.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
       setTimeout(() => toast.remove(), 220);
     }, 3800);
-  }
-
-  function buildGradeSelectOptions(selected = 'A') {
-    return VALID_RGPV_GRADE_LIST.map(
-      (g) => `<option value="${g}"${g === selected ? ' selected' : ''}>${g}</option>`
-    ).join('');
   }
 
   /* ==========================================================================
@@ -179,7 +151,6 @@
   const uploadManualPanel = document.getElementById('uploadManualPanel');
   const excelExpectedHeaders = document.getElementById('excelExpectedHeaders');
   const downloadTemplateBtn = document.getElementById('downloadTemplateBtn');
-  const downloadSampleBtn = document.getElementById('downloadSampleBtn');
   const sheetDropzone = document.getElementById('sheetDropzone');
   const sheetFileInput = document.getElementById('sheetFileInput');
   const sheetFileLabel = document.getElementById('sheetFileLabel');
@@ -202,8 +173,6 @@
   const manualResultForm = document.getElementById('manualResultForm');
   const manualEnrollment = document.getElementById('manualEnrollment');
   const manualName = document.getElementById('manualName');
-  const manualCgpaWrap = document.getElementById('manualCgpaWrap');
-  const manualCustomCgpa = document.getElementById('manualCustomCgpa');
   const manualSubjectsLabel = document.getElementById('manualSubjectsLabel');
   const manualSubjectInputs = document.getElementById('manualSubjectInputs');
   const manualSaveBtn = document.getElementById('manualSaveBtn');
@@ -236,8 +205,6 @@
   const editPrevEnrollment = document.getElementById('editPrevEnrollment');
   const editEnrollment = document.getElementById('editEnrollment');
   const editName = document.getElementById('editName');
-  const editCgpaWrap = document.getElementById('editCgpaWrap');
-  const editCustomCgpa = document.getElementById('editCustomCgpa');
   const editSubjectsLabel = document.getElementById('editSubjectsLabel');
   const editSubjectInputs = document.getElementById('editSubjectInputs');
 
@@ -292,7 +259,7 @@
   function updateBuilderModeUI() {
     const isCgpa = getCurrentBuilderMode() === 'cgpa';
     examTypeHint.textContent = isCgpa
-      ? 'Credit & Grade-Based (RGPV SGPA / CGPA format).'
+      ? 'Enter numeric marks (0–100, Pass: 33) — auto-converts to RGPV Grades, SGPA & CGPA.'
       : 'Marks out of 20 (or custom max marks) with Total & Status.';
     subjectBuilderLabel.textContent = isCgpa
       ? 'Subjects & Total Credits'
@@ -312,7 +279,7 @@
     if (isCgpa) {
       const creditVal = val1 !== null ? val1 : 3;
       row.innerHTML = `
-        <input type="text" class="input subject-name-input" placeholder="e.g. CS301 OOPM [T]" value="${escapeHtml(name)}" maxlength="60" required />
+        <input type="text" class="input subject-name-input" placeholder="e.g. OOPM" value="${escapeHtml(name)}" maxlength="60" required />
         <input type="number" class="input subject-credit-input mono" placeholder="Credits" title="Total Credit" value="${escapeHtml(creditVal)}" min="1" max="10" step="any" required />
         <button type="button" class="icon-btn remove-subject-btn" title="Remove subject" aria-label="Remove subject">✕</button>
       `;
@@ -372,70 +339,37 @@
 
   addSubjectBtn.addEventListener('click', () => addSubjectRow());
 
-  /* ── Excel Template & Sample Generators (Dual-Mode) ─────────────────────── */
+  /* ── Single-Student Sample Excel Generator (Exact Match for Selected Exam) ─ */
+  function buildSampleSheetRowsForExam(exam) {
+    const headers = ['Enrollment', 'Name', ...exam.subjects.map((s) => s.name)];
+    const sampleRatios = [0.92, 0.85, 0.90, 0.86, 0.88, 0.91];
+
+    const sampleMarks = exam.subjects.map((sub, idx) => {
+      const max = sub.maxMarks || 100;
+      const pass = sub.passMarks || 33;
+      const ratio = sampleRatios[idx % sampleRatios.length];
+      return Math.min(max, Math.max(pass, Math.round(max * ratio)));
+    });
+
+    const exampleRow = ['0832CS251137', 'KESHAV SHARMA', ...sampleMarks];
+    return [headers, exampleRow];
+  }
+
   function downloadExcelTemplateForExam(exam) {
     if (!exam) return showToast('Select or create an exam first.', 'error');
     if (typeof window.XLSX === 'undefined') return showToast('SheetJS library not loaded.', 'error');
 
-    const isCgpa = exam.evaluationType === 'cgpa';
-    const headers = isCgpa
-      ? ['Enrollment', 'Name', ...exam.subjects.map((s) => s.name), 'CGPA']
-      : ['Enrollment', 'Name', ...exam.subjects.map((s) => s.name)];
-
-    const exampleRow = isCgpa
-      ? ['0832CS251137', 'KESHAV SHARMA', ...exam.subjects.map((_, i) => (i % 2 === 0 ? 'A+' : 'A')), 9.45]
-      : [
-          '0832CS251137',
-          'KESHAV SHARMA',
-          ...exam.subjects.map((s) => Math.min(s.maxMarks, Math.max(s.passMarks, Math.round(s.maxMarks * 0.9)))),
-        ];
-
-    const ws = window.XLSX.utils.aoa_to_sheet([headers, exampleRow]);
+    const rows = buildSampleSheetRowsForExam(exam);
+    const headers = rows[0];
+    const ws = window.XLSX.utils.aoa_to_sheet(rows);
     ws['!cols'] = headers.map((h, i) => ({
       wch: i === 0 ? 16 : i === 1 ? 22 : Math.max(14, h.length + 3),
     }));
 
     const wb = window.XLSX.utils.book_new();
     window.XLSX.utils.book_append_sheet(wb, ws, 'Results');
-    window.XLSX.writeFile(wb, `${exam.id}-template.xlsx`);
-    showToast(`Downloaded Excel template for "${exam.name}".`, 'success');
-  }
-
-  function downloadSampleExcelForExam(exam) {
-    if (!exam) return showToast('Select or create an exam first.', 'error');
-    if (typeof window.XLSX === 'undefined') return showToast('SheetJS library not loaded.', 'error');
-
-    const isCgpa = exam.evaluationType === 'cgpa';
-    const headers = isCgpa
-      ? ['Enrollment', 'Name', ...exam.subjects.map((s) => s.name), 'CGPA']
-      : ['Enrollment', 'Name', ...exam.subjects.map((s) => s.name)];
-
-    const dataRows = SAMPLE_BATCH_STUDENTS.map((profile) => {
-      if (isCgpa) {
-        const grades = exam.subjects.map((_, idx) => profile.grades[idx % profile.grades.length]);
-        return [profile.enrollment, profile.name, ...grades, profile.cgpa];
-      }
-
-      const marks = exam.subjects.map((sub, idx) => {
-        const failScore = sub.passMarks > 0 ? Math.max(0, Math.floor(sub.passMarks * 0.6)) : 0;
-        if (profile.failAll) return Math.min(sub.maxMarks, failScore);
-        const failIdx = exam.subjects.length > 1 ? 1 : 0;
-        if (profile.failOne && idx === failIdx) return Math.min(sub.maxMarks, failScore);
-        const ratio = profile.ratios[idx % profile.ratios.length];
-        return Math.min(sub.maxMarks, Math.max(sub.passMarks, Math.round(sub.maxMarks * ratio)));
-      });
-      return [profile.enrollment, profile.name, ...marks];
-    });
-
-    const ws = window.XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
-    ws['!cols'] = headers.map((h, i) => ({
-      wch: i === 0 ? 16 : i === 1 ? 24 : Math.max(14, h.length + 3),
-    }));
-
-    const wb = window.XLSX.utils.book_new();
-    window.XLSX.utils.book_append_sheet(wb, ws, 'Results');
-    window.XLSX.writeFile(wb, `${exam.id}-sample-17-students.xlsx`);
-    showToast(`Downloaded 17-student sample Excel matching "${exam.name}".`, 'success');
+    window.XLSX.writeFile(wb, `${exam.id}-sample.xlsx`);
+    showToast(`Downloaded sample Excel (1 student) for "${exam.name}".`, 'success');
   }
 
   /* ── Load & Render Exams ────────────────────────────────────────────────── */
@@ -446,10 +380,7 @@
   function populateExamSelects() {
     const optionsHtml = state.exams.length
       ? state.exams
-          .map((e) => {
-            const tag = e.evaluationType === 'cgpa' ? ' [RGPV CGPA]' : ' [Marks-Based]';
-            return `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name + tag)}</option>`;
-          })
+          .map((e) => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)}</option>`)
           .join('')
       : '<option value="">No exams created yet</option>';
 
@@ -498,7 +429,7 @@
             <td><strong>${escapeHtml(exam.name)}</strong></td>
             <td>
               <span class="badge ${isCgpa ? 'badge-grade' : 'badge-neutral'}">
-                ${isCgpa ? 'RGPV CGPA' : 'Marks-Based'}
+                ${isCgpa ? 'Grading' : 'Marks-Based'}
               </span>
             </td>
             <td style="max-width: 280px; font-size: 0.8rem; color: var(--text-secondary);">${subjectList}</td>
@@ -639,8 +570,6 @@
       uploadExamHint.textContent = 'Create an exam in the Exams tab first.';
       excelExpectedHeaders.textContent = 'Enrollment | Name | <Subject 1> | ...';
       downloadTemplateBtn.disabled = true;
-      downloadSampleBtn.disabled = true;
-      manualCgpaWrap.classList.add('hidden');
       manualSubjectInputs.innerHTML = '<p class="form-hint">Create an exam first to enter results.</p>';
       manualSaveBtn.disabled = true;
       return;
@@ -648,37 +577,28 @@
 
     const isCgpa = exam.evaluationType === 'cgpa';
     uploadExamHint.textContent = isCgpa
-      ? `RGPV Grading System · ${exam.subjects.length} subject(s) · Total Credits: ${exam.totalCredits} (Accepts grades A+–F or marks 0–100)`
-      : `Marks-Based Mid-Sem System · ${exam.subjects.length} subject(s) · Max total: ${exam.totalMaxMarks} marks`;
+      ? `Grading System · ${exam.subjects.length} subject(s) · Total Credits: ${exam.totalCredits} (Enter numeric marks 0–100, Pass: 33)`
+      : `Marks-Based System · ${exam.subjects.length} subject(s) · Max total: ${exam.totalMaxMarks} marks`;
 
-    excelExpectedHeaders.textContent =
-      ['Enrollment', 'Name', ...exam.subjects.map((s) => s.name)].join(' | ') +
-      (isCgpa ? ' | CGPA (optional)' : '');
-
+    excelExpectedHeaders.textContent = ['Enrollment', 'Name', ...exam.subjects.map((s) => s.name)].join(' | ');
     downloadTemplateBtn.disabled = false;
-    downloadSampleBtn.disabled = false;
 
-    manualCgpaWrap.classList.toggle('hidden', !isCgpa);
-    manualSubjectsLabel.textContent = isCgpa ? 'Subject Grades (RGPV Scale)' : 'Subject Marks';
+    manualSubjectsLabel.textContent = isCgpa
+      ? 'Subject Marks (Out of 100 · Auto-Graded)'
+      : 'Subject Marks';
 
     manualSubjectInputs.innerHTML = exam.subjects
       .map((sub, idx) => {
-        if (isCgpa) {
-          return `
-            <div class="form-group">
-              <label for="manualSub_${idx}" class="form-label">
-                ${escapeHtml(sub.name)} <span class="form-hint">(${escapeHtml(sub.credits)} Cr)</span>
-              </label>
-              <select id="manualSub_${idx}" class="select mono manual-mark-input" data-subject="${escapeHtml(sub.name)}" required>
-                ${buildGradeSelectOptions('A')}
-              </select>
-            </div>
-          `;
-        }
+        const max = sub.maxMarks || 100;
+        const pass = sub.passMarks ?? 33;
+        const meta = isCgpa
+          ? `(Pass ${escapeHtml(pass)} / Max ${escapeHtml(max)} · ${escapeHtml(sub.credits)} Cr)`
+          : `(Pass ${escapeHtml(pass)} / Max ${escapeHtml(max)})`;
+
         return `
           <div class="form-group">
             <label for="manualSub_${idx}" class="form-label">
-              ${escapeHtml(sub.name)} <span class="form-hint">(Pass ${escapeHtml(sub.passMarks)} / Max ${escapeHtml(sub.maxMarks)})</span>
+              ${escapeHtml(sub.name)} <span class="form-hint">${meta}</span>
             </label>
             <input
               type="number"
@@ -686,9 +606,9 @@
               class="input mono manual-mark-input"
               data-subject="${escapeHtml(sub.name)}"
               min="0"
-              max="${escapeHtml(sub.maxMarks)}"
+              max="${escapeHtml(max)}"
               step="any"
-              placeholder="0 - ${escapeHtml(sub.maxMarks)}"
+              placeholder="0 - ${escapeHtml(max)}"
               required
             />
           </div>
@@ -709,9 +629,13 @@
   downloadTemplateBtn.addEventListener('click', () =>
     downloadExcelTemplateForExam(getExamById(state.selectedUploadExamId))
   );
-  downloadSampleBtn.addEventListener('click', () =>
-    downloadSampleExcelForExam(getExamById(state.selectedUploadExamId))
-  );
+
+  function renderCgpaSubjectBadge(sub) {
+    if (sub.status === 'PASS') {
+      return `<span class="badge badge-grade">${escapeHtml(sub.grade)}</span>`;
+    }
+    return `<span class="badge badge-fail">F (${escapeHtml(sub.obtained)})</span>`;
+  }
 
   function renderPreviewTable(validation) {
     const { exam, items, addedCount, updatedCount } = validation;
@@ -762,8 +686,8 @@
         const isUpdate = item.action === 'update';
 
         if (isCgpa) {
-          const gradeCells = exam.subjects
-            .map((s) => `<td class="text-center mono"><strong>${escapeHtml(r.marks[s.name])}</strong></td>`)
+          const gradeCells = (r.subjects || [])
+            .map((sub) => `<td class="text-center">${renderCgpaSubjectBadge(sub)}</td>`)
             .join('');
           return `
             <tr>
@@ -914,18 +838,16 @@
     const exam = ResultStore.getExam(state.selectedUploadExamId);
     if (!exam) return showToast('Please select an exam first.', 'error');
 
-    const isCgpa = exam.evaluationType === 'cgpa';
     const enrollment = normalizeEnrollment(manualEnrollment.value);
     const name = manualName.value.trim();
     const marks = {};
     manualSubjectInputs.querySelectorAll('.manual-mark-input').forEach((inp) => {
-      marks[inp.dataset.subject] = isCgpa ? inp.value : inp.value === '' ? '' : Number(inp.value);
+      marks[inp.dataset.subject] = inp.value === '' ? '' : Number(inp.value);
     });
-    const customCgpa = isCgpa && manualCustomCgpa.value.trim() !== '' ? Number(manualCustomCgpa.value) : null;
 
     try {
       const student = new Student(name, enrollment);
-      const result = new Result({ student, exam, marks, customCgpa });
+      const result = new Result({ student, exam, marks });
       const { updated } = ResultStore.saveResult(result);
       showToast(`${updated ? 'Updated' : 'Added'} result for ${student.name}.`, 'success');
       manualResultForm.reset();
@@ -1031,8 +953,8 @@
       .map((r) => {
         const isPass = r.status === 'PASS';
         if (isCgpa) {
-          const gradeCells = exam.subjects
-            .map((s) => `<td class="text-center mono"><strong>${escapeHtml(r.marks[s.name] ?? '—')}</strong></td>`)
+          const gradeCells = (r.subjects || [])
+            .map((sub) => `<td class="text-center">${renderCgpaSubjectBadge(sub)}</td>`)
             .join('');
           return `
             <tr>
@@ -1116,8 +1038,27 @@
 
     const rows = state.currentResults.map((r) =>
       isCgpa
-        ? [r.student.enrollment, r.student.name, ...exam.subjects.map((s) => r.marks[s.name]), r.earnedCredits, r.totalCredits, Number(r.sgpa), Number(r.cgpa), r.status]
-        : [r.student.enrollment, r.student.name, ...exam.subjects.map((s) => r.marks[s.name]), r.total, r.maxTotal, Number(r.percentage), r.status]
+        ? [
+            r.student.enrollment,
+            r.student.name,
+            ...(r.subjects || []).map((sub) =>
+              sub.status === 'PASS' ? sub.grade : `F (${sub.obtained}/${sub.maxMarks})`
+            ),
+            r.earnedCredits,
+            r.totalCredits,
+            Number(r.sgpa),
+            Number(r.cgpa),
+            r.status,
+          ]
+        : [
+            r.student.enrollment,
+            r.student.name,
+            ...exam.subjects.map((s) => r.marks[s.name]),
+            r.total,
+            r.maxTotal,
+            Number(r.percentage),
+            r.status,
+          ]
     );
 
     const ws = window.XLSX.utils.aoa_to_sheet([headers, ...rows]);
@@ -1164,26 +1105,22 @@
     editEnrollment.value = record.student.enrollment;
     editName.value = record.student.name;
 
-    editCgpaWrap.classList.toggle('hidden', !isCgpa);
-    editCustomCgpa.value = isCgpa && record.customCgpa !== null && record.customCgpa !== undefined ? record.customCgpa : '';
-    editSubjectsLabel.textContent = isCgpa ? 'Subject Grades' : 'Subject Marks';
+    editSubjectsLabel.textContent = isCgpa
+      ? 'Subject Marks (Out of 100 · Auto-Graded)'
+      : 'Subject Marks';
 
     editSubjectInputs.innerHTML = exam.subjects
       .map((sub, idx) => {
-        if (isCgpa) {
-          return `
-            <div class="form-group">
-              <label for="editSub_${idx}" class="form-label">${escapeHtml(sub.name)} <span class="form-hint">(${escapeHtml(sub.credits)} Cr)</span></label>
-              <select id="editSub_${idx}" class="select mono edit-mark-input" data-subject="${escapeHtml(sub.name)}" required>
-                ${buildGradeSelectOptions(record.marks[sub.name] || 'A')}
-              </select>
-            </div>
-          `;
-        }
+        const max = sub.maxMarks || 100;
+        const pass = sub.passMarks ?? 33;
+        const meta = isCgpa
+          ? `(Pass ${escapeHtml(pass)} / Max ${escapeHtml(max)} · ${escapeHtml(sub.credits)} Cr)`
+          : `(Pass ${escapeHtml(pass)} / Max ${escapeHtml(max)})`;
+
         return `
           <div class="form-group">
-            <label for="editSub_${idx}" class="form-label">${escapeHtml(sub.name)} <span class="form-hint">(Pass ${escapeHtml(sub.passMarks)} / Max ${escapeHtml(sub.maxMarks)})</span></label>
-            <input type="number" id="editSub_${idx}" class="input mono edit-mark-input" data-subject="${escapeHtml(sub.name)}" value="${escapeHtml(record.marks[sub.name] ?? '')}" min="0" max="${escapeHtml(sub.maxMarks)}" step="any" required />
+            <label for="editSub_${idx}" class="form-label">${escapeHtml(sub.name)} <span class="form-hint">${meta}</span></label>
+            <input type="number" id="editSub_${idx}" class="input mono edit-mark-input" data-subject="${escapeHtml(sub.name)}" value="${escapeHtml(record.marks[sub.name] ?? '')}" min="0" max="${escapeHtml(max)}" step="any" required />
           </div>
         `;
       })
@@ -1207,17 +1144,15 @@
     event.preventDefault();
     const exam = ResultStore.getExam(state.selectedResultsExamId);
     if (!exam) return;
-    const isCgpa = exam.evaluationType === 'cgpa';
 
     const marks = {};
     editSubjectInputs.querySelectorAll('.edit-mark-input').forEach((inp) => {
-      marks[inp.dataset.subject] = isCgpa ? inp.value : inp.value === '' ? '' : Number(inp.value);
+      marks[inp.dataset.subject] = inp.value === '' ? '' : Number(inp.value);
     });
-    const customCgpa = isCgpa && editCustomCgpa.value.trim() !== '' ? Number(editCustomCgpa.value) : null;
 
     try {
       const student = new Student(editName.value.trim(), normalizeEnrollment(editEnrollment.value));
-      const result = new Result({ student, exam, marks, customCgpa });
+      const result = new Result({ student, exam, marks });
       ResultStore.saveResult(result, editPrevEnrollment.value);
 
       showToast(`Updated result for ${student.name}.`, 'success');
@@ -1271,6 +1206,9 @@
       closeConfirmModal();
     }
   });
+
+  // Expose helper for automated testing if needed
+  window.__CDGI_FACULTY__ = { buildSampleSheetRowsForExam };
 
   authGate.classList.add('hidden');
   dashboardShell.classList.remove('hidden');

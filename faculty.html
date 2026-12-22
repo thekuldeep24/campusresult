@@ -11,7 +11,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="css/style.css?v=5" />
+  <link rel="stylesheet" href="css/style.css?v=6" />
 </head>
 <body data-page="faculty-dashboard">
   <!-- Auth Gate Overlay -->
@@ -173,7 +173,7 @@
               </svg>
             </div>
             <h3>No Exams Yet</h3>
-            <p>Create a Mid-Sem Test (Marks-Based) or RGPV Semester Exam (CGPA) above to get started.</p>
+            <p>Create a Marks-Based exam (e.g. MST 1) or Grading System exam (e.g. Semester 3) above to get started.</p>
           </div>
 
           <div id="examsTableWrap" class="table-responsive hidden">
@@ -202,7 +202,7 @@
         <div class="panel-header">
           <div>
             <h1>Upload Results</h1>
-            <p>Download the Excel template or 17-student sample matching the selected exam, validate rows, and confirm upload.</p>
+            <p>Download the sample Excel matching the selected exam, enter student marks, validate rows, and confirm upload.</p>
           </div>
           <div class="segmented" role="tablist" aria-label="Upload mode">
             <button type="button" class="segmented-btn active" data-upload-mode="excel">Excel / CSV Upload</button>
@@ -230,10 +230,7 @@
             </div>
             <div class="action-group" style="flex-wrap: wrap;">
               <button type="button" id="downloadTemplateBtn" class="btn btn-soft btn-sm">
-                ↓ Download Excel Template (.xlsx)
-              </button>
-              <button type="button" id="downloadSampleBtn" class="btn btn-secondary btn-sm" title="Download a 17-student sample Excel matching the selected exam">
-                ↓ Sample Excel (17 Students)
+                ↓ Download Sample Excel (.xlsx)
               </button>
             </div>
           </div>
@@ -304,7 +301,7 @@
                   type="text"
                   id="manualEnrollment"
                   class="input mono"
-                  placeholder="e.g. 0832CS251149"
+                  placeholder="e.g. 0832CS251137"
                   required
                 />
               </div>
@@ -314,25 +311,10 @@
                   type="text"
                   id="manualName"
                   class="input"
-                  placeholder="e.g. KRISHNA DUBEY"
+                  placeholder="e.g. KESHAV SHARMA"
                   required
                 />
               </div>
-            </div>
-
-            <div id="manualCgpaWrap" class="form-group hidden" style="max-width: 280px;">
-              <label for="manualCustomCgpa" class="form-label">
-                Cumulative CGPA <span class="form-hint">(Optional — defaults to SGPA)</span>
-              </label>
-              <input
-                type="number"
-                id="manualCustomCgpa"
-                class="input mono"
-                min="0"
-                max="10"
-                step="0.01"
-                placeholder="e.g. 6.84"
-              />
             </div>
 
             <div>
@@ -467,13 +449,6 @@
           </div>
         </div>
 
-        <div id="editCgpaWrap" class="form-group hidden">
-          <label for="editCustomCgpa" class="form-label">
-            Cumulative CGPA <span class="form-hint">(Optional — defaults to SGPA)</span>
-          </label>
-          <input type="number" id="editCustomCgpa" class="input mono" min="0" max="10" step="0.01" placeholder="e.g. 6.84" />
-        </div>
-
         <div>
           <label id="editSubjectsLabel" class="form-label" style="display: block; margin-bottom: 10px;">Marks</label>
           <div id="editSubjectInputs" class="form-grid form-grid-2"></div>
@@ -507,8 +482,8 @@
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
   <!-- Offline SheetJS + Dual-Mode C++17 WebAssembly Engine -->
   <script src="js/xlsx.full.min.js" defer></script>
-  <script src="js/wasm_bridge.js?v=5" defer></script>
-  <script src="js/models.js?v=5" defer></script>
-  <script src="js/faculty.js?v=5" defer></script>
+  <script src="js/wasm_bridge.js?v=6" defer></script>
+  <script src="js/models.js?v=6" defer></script>
+  <script src="js/faculty.js?v=6" defer></script>
 </body>
 </html>
