@@ -66,7 +66,7 @@ Campus Result/
 | Name | Role | GitHub |
 | :--- | :--- | :--- |
 | **KULDEEP** | Architecture Design, Project Direction & GitHub Pages Deployment | [@thekuldeep24](https://github.com/thekuldeep24) |
-| **KRISHNA KUMAWAT** | Core C++17 OOPM Concepts & Grading Logic | [Add GitHub Profile](https://github.com/krishna-kumawat) |
-| **KRISHNA DUBEY** | Frontend, Faculty Dashboard & UI/UX Styling (CSS) | [Add GitHub Profile](https://github.com/krishna-dubey) |
+| **KRISHNA KUMAWAT** | Core C++17 OOPM Concepts & Grading Logic | [@krishna3043](https://github.com/krishna3043) |
+| **KRISHNA DUBEY** | Frontend, Faculty Dashboard & UI/UX Styling (CSS) | [@krishnadubey91-dot](https://github.com/krishnadubey91-dot) |
 | **KUNAL YADAV** | Presentation Design (PPT), Visual Assets & Demo Flow | [Add GitHub Profile](https://github.com/kunal-yadav) |
 | **MOJAMMIL KHAN** | Testing, Sample Dataset & Documentation | [Add GitHub Profile](https://github.com/mojammil-khan) |
