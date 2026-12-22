@@ -32,6 +32,9 @@ function roundTwo(num) {
 /**
  * Converts numeric marks (out of maxMarks, with passMarks) into an RGPV letter grade & grade point.
  */
+/**
+ * Converts numeric marks (out of maxMarks, with passMarks) into an RGPV letter grade & grade point.
+ */
 function marksToRgpvGrade(obtained, maxMarks = 100, passMarks = 33) {
   if (obtained < passMarks || maxMarks <= 0) {
     return { grade: 'F', gradePoint: 0, passed: false };
@@ -44,6 +47,73 @@ function marksToRgpvGrade(obtained, maxMarks = 100, passMarks = 33) {
   if (pct >= 50) return { grade: 'C+', gradePoint: 6, passed: true };
   if (pct >= 40) return { grade: 'C', gradePoint: 5, passed: true };
   return { grade: 'D', gradePoint: 4, passed: true };
+}
+
+/**
+ * Parses a Grading System ('cgpa') subject entry.
+ * Accepts EITHER:
+ *   - Numeric marks (0..maxMarks, default 0..100, passMarks 33) -> preserves exact number!
+ *   - RGPV letter grade (A+, A, B+, B, C+, C, D, F) -> preserves exact grade string!
+ * Never invents fake numbers like 20 when 'F' is given directly.
+ */
+function parseCgpaCellValue(raw, maxMarks = 100, passMarks = 33) {
+  if (raw === undefined || raw === null || String(raw).trim() === '') {
+    return { ok: false, error: 'Missing marks/grade.' };
+  }
+  const str = String(raw).trim().toUpperCase();
+
+  // Direct RGPV letter grade (A+, A, B+, B, C+, C, D, F)
+  if (Object.prototype.hasOwnProperty.call(RGPV_GRADES, str)) {
+    const gp = RGPV_GRADES[str];
+    return {
+      ok: true,
+      storedValue: str,
+      obtained: null,
+      grade: str,
+      gradePoint: gp,
+      passed: str !== 'F',
+    };
+  }
+
+  // Numeric marks (0..maxMarks)
+  const num = typeof raw === 'number' ? raw : Number(str);
+  if (!Number.isFinite(num)) {
+    return {
+      ok: false,
+      error: `Must be numeric marks (0-${maxMarks}) or RGPV grade (A+, A, B+, B, C+, C, D, F) — got "${String(raw).trim()}".`,
+    };
+  }
+  if (num < 0) {
+    return { ok: false, error: `Marks cannot be negative (got ${num}).` };
+  }
+  if (num > maxMarks) {
+    return { ok: false, error: `Marks (${num}) exceed maximum (${maxMarks}).` };
+  }
+
+  const rounded = roundTwo(num);
+  const info = marksToRgpvGrade(rounded, maxMarks, passMarks);
+  return {
+    ok: true,
+    storedValue: rounded,
+    obtained: rounded,
+    grade: info.grade,
+    gradePoint: info.gradePoint,
+    passed: info.passed,
+  };
+}
+
+/**
+ * Formats how a Grading System subject is displayed:
+ *  - Passed -> Letter grade only ('A+', 'A', 'B+', ...)
+ *  - Failed with numeric marks (e.g. 6) -> 'F (6)'
+ *  - Failed entered directly as 'F' -> 'F'
+ */
+function formatCgpaSubjectDisplay(item) {
+  if (item.status === 'PASS') return item.grade;
+  if (item.obtained !== null && item.obtained !== undefined) {
+    return `F (${item.obtained})`;
+  }
+  return 'F';
 }
 
 /* ============================================================================
@@ -307,16 +377,17 @@ class Exam {
 }
 
 /* ============================================================================
- * 4. RESULT CLASS: Result (Numeric marks input in BOTH modes -> C++17 WASM)
+ * 4. RESULT CLASS: Result (Numeric marks OR RGPV grades -> Simple C++17 WASM)
  * ============================================================================ */
 class Result {
   #student;
   #exam;
-  #marks; // Always numeric { [subjectName]: number }
+  #marks; // { [subjectName]: number (marks) or string ('A+'..'F' in cgpa mode) }
+  #customCgpa; // Optional positive CGPA from Excel (null -> auto equals SGPA)
   #updatedAt;
   #cppEval;
 
-  constructor({ student, exam, marks, updatedAt } = {}) {
+  constructor({ student, exam, marks, customCgpa = null, updatedAt } = {}) {
     if (!(student instanceof Student)) {
       throw new Error('Result requires a valid Student instance.');
     }
@@ -324,7 +395,7 @@ class Result {
       throw new Error('Result requires a valid Exam instance.');
     }
     if (!marks || typeof marks !== 'object' || Array.isArray(marks)) {
-      throw new Error('Marks must be provided as an object mapping subject names to numbers.');
+      throw new Error('Marks must be provided as an object mapping subject names to values.');
     }
 
     const incomingLookup = new Map();
@@ -333,45 +404,61 @@ class Result {
     }
 
     const validatedMarks = {};
+    const parsedCgpaMap = {};
+
     for (const subject of exam.subjects) {
       const key = subject.name.trim().replace(/\s+/g, ' ').toLowerCase();
       const raw = incomingLookup.has(key) ? incomingLookup.get(key) : undefined;
       const maxAllowed = subject.maxMarks || 100;
+      const passAllowed = subject.passMarks ?? 33;
 
-      if (raw === undefined || raw === null || String(raw).trim() === '') {
-        throw new Error(`Missing marks for subject "${subject.name}".`);
-      }
-
-      // Backward compatibility: if older saved data had letter grades like 'A+', convert to representative mark
-      let num;
-      const rawStr = String(raw).trim().toUpperCase();
-      if (Object.prototype.hasOwnProperty.call(RGPV_GRADES, rawStr)) {
-        const gp = RGPV_GRADES[rawStr];
-        num = gp === 0 ? 20 : Math.min(maxAllowed, gp * 10 - 5);
+      if (exam.evaluationType === 'cgpa') {
+        const parsed = parseCgpaCellValue(raw, maxAllowed, passAllowed);
+        if (!parsed.ok) {
+          throw new Error(`Subject "${subject.name}": ${parsed.error}`);
+        }
+        validatedMarks[subject.name] = parsed.storedValue;
+        parsedCgpaMap[subject.name] = parsed;
       } else {
-        num = typeof raw === 'number' ? raw : Number(rawStr);
+        if (raw === undefined || raw === null || String(raw).trim() === '') {
+          throw new Error(`Missing marks for subject "${subject.name}".`);
+        }
+        const num = typeof raw === 'number' ? raw : Number(String(raw).trim());
+        if (!Number.isFinite(num)) {
+          throw new Error(`Marks for "${subject.name}" must be a valid number (got "${raw}").`);
+        }
+        if (num < 0) {
+          throw new Error(`Marks for "${subject.name}" cannot be negative (got ${num}).`);
+        }
+        if (num > maxAllowed) {
+          throw new Error(
+            `Marks for "${subject.name}" (${num}) exceed maximum marks (${maxAllowed}).`
+          );
+        }
+        validatedMarks[subject.name] = roundTwo(num);
       }
+    }
 
-      if (!Number.isFinite(num)) {
-        throw new Error(`Marks for "${subject.name}" must be a valid number (got "${raw}").`);
+    let validCustomCgpa = null;
+    if (
+      exam.evaluationType === 'cgpa' &&
+      customCgpa !== null &&
+      customCgpa !== undefined &&
+      String(customCgpa).trim() !== ''
+    ) {
+      const cNum = Number(customCgpa);
+      if (Number.isFinite(cNum) && cNum > 0 && cNum <= 10) {
+        validCustomCgpa = roundTwo(cNum);
       }
-      if (num < 0) {
-        throw new Error(`Marks for "${subject.name}" cannot be negative (got ${num}).`);
-      }
-      if (num > maxAllowed) {
-        throw new Error(
-          `Marks for "${subject.name}" (${num}) exceed maximum marks (${maxAllowed}).`
-        );
-      }
-      validatedMarks[subject.name] = roundTwo(num);
     }
 
     this.#student = student;
     this.#exam = exam;
     this.#marks = validatedMarks;
+    this.#customCgpa = validCustomCgpa;
     this.#updatedAt = updatedAt || new Date().toISOString();
 
-    // Evaluate live inside our dual-mode compiled C++17 WebAssembly engine
+    // Evaluate live inside our simple compiled C++17 WebAssembly engine
     const hasCpp =
       typeof window !== 'undefined' &&
       window.CppGradeEngine &&
@@ -379,10 +466,10 @@ class Result {
 
     if (hasCpp) {
       if (exam.evaluationType === 'cgpa') {
-        const entries = exam.subjects.map((sub) => {
-          const info = marksToRgpvGrade(validatedMarks[sub.name], sub.maxMarks, sub.passMarks);
-          return { gradePoint: info.gradePoint, credits: sub.credits };
-        });
+        const entries = exam.subjects.map((sub) => ({
+          gradePoint: parsedCgpaMap[sub.name].gradePoint,
+          credits: sub.credits,
+        }));
         this.#cppEval = window.CppGradeEngine.evaluateCGPA(entries);
       } else {
         const entries = exam.subjects.map((sub) => ({
@@ -444,8 +531,8 @@ class Result {
     if (this.#cppEval) return this.#cppEval.earnedCredits;
     return roundTwo(
       this.#exam.subjects.reduce((sum, s) => {
-        const info = marksToRgpvGrade(this.#marks[s.name], s.maxMarks, s.passMarks);
-        return sum + (info.passed ? s.credits : 0);
+        const parsed = parseCgpaCellValue(this.#marks[s.name], s.maxMarks, s.passMarks);
+        return sum + (parsed.ok && parsed.passed ? s.credits : 0);
       }, 0)
     );
   }
@@ -462,15 +549,16 @@ class Result {
     const totalCredits = this.calculateTotalCredits();
     if (totalCredits <= 0) return 0;
     const weighted = this.#exam.subjects.reduce((sum, s) => {
-      const info = marksToRgpvGrade(this.#marks[s.name], s.maxMarks, s.passMarks);
-      return sum + s.credits * info.gradePoint;
+      const parsed = parseCgpaCellValue(this.#marks[s.name], s.maxMarks, s.passMarks);
+      return sum + s.credits * (parsed.ok ? parsed.gradePoint : 0);
     }, 0);
     return roundTwo(weighted / totalCredits);
   }
 
-  // For single-semester evaluation, CGPA equals SGPA (never mismatched or 0 unless SGPA is 0)
+  // Uses optional positive CGPA if supplied in Excel; otherwise equals SGPA (never 0 on first exam)
   calculateCGPA() {
     if (this.#exam.evaluationType !== 'cgpa') return 0;
+    if (this.#customCgpa !== null && this.#customCgpa > 0) return this.#customCgpa;
     return this.calculateSGPA();
   }
 
@@ -478,6 +566,12 @@ class Result {
 
   isPassed() {
     if (this.#cppEval) return this.#cppEval.passed;
+    if (this.#exam.evaluationType === 'cgpa') {
+      return this.#exam.subjects.every((s) => {
+        const parsed = parseCgpaCellValue(this.#marks[s.name], s.maxMarks, s.passMarks);
+        return parsed.ok && parsed.passed;
+      });
+    }
     return this.#exam.subjects.every((s) => this.#marks[s.name] >= s.passMarks);
   }
 
@@ -505,18 +599,19 @@ class Result {
   getSubjectBreakdown() {
     if (this.#exam.evaluationType === 'cgpa') {
       return this.#exam.subjects.map((subject) => {
-        const obtained = this.#marks[subject.name];
-        const info = marksToRgpvGrade(obtained, subject.maxMarks, subject.passMarks);
+        const rawVal = this.#marks[subject.name];
+        const parsed = parseCgpaCellValue(rawVal, subject.maxMarks, subject.passMarks);
         return {
           subject: subject.name,
-          obtained,
+          rawValue: parsed.storedValue,
+          obtained: parsed.obtained, // exact number when marks entered (e.g. 6), null if letter grade entered
           maxMarks: subject.maxMarks,
           passMarks: subject.passMarks,
           totalCredit: subject.credits,
-          earnedCredit: info.passed ? subject.credits : 0,
-          grade: info.grade,
-          gradePoint: info.gradePoint,
-          status: info.passed ? 'PASS' : 'FAIL',
+          earnedCredit: parsed.passed ? subject.credits : 0,
+          grade: parsed.grade,
+          gradePoint: parsed.gradePoint,
+          status: parsed.passed ? 'PASS' : 'FAIL',
         };
       });
     }
@@ -535,12 +630,16 @@ class Result {
   }
 
   toStorageRecord() {
-    return {
+    const rec = {
       name: this.#student.name,
       enrollment: this.#student.enrollment,
       marks: this.marks,
       updatedAt: this.#updatedAt,
     };
+    if (this.#exam.evaluationType === 'cgpa' && this.#customCgpa !== null) {
+      rec.customCgpa = this.#customCgpa;
+    }
+    return rec;
   }
 
   toJSON() {
@@ -617,6 +716,7 @@ class ResultStore {
       student,
       exam,
       marks: record.marks,
+      customCgpa: record.customCgpa ?? null,
       updatedAt: record.updatedAt,
     });
   }
@@ -773,8 +873,10 @@ class ResultStore {
     }
 
     const normalizeHeader = (h) => String(h ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+    const isCgpa = exam.evaluationType === 'cgpa';
     const requiredHeaders = ['Enrollment', 'Name', ...exam.subjects.map((s) => s.name)];
     const allowedLowerSet = new Set(requiredHeaders.map(normalizeHeader));
+    if (isCgpa) allowedLowerSet.add('cgpa');
 
     const rawHeaderRow = Array.isArray(sheetRows[0]) ? sheetRows[0] : [];
     const headerIndex = new Map();
@@ -847,6 +949,7 @@ class ResultStore {
 
     const enrollmentIdx = headerIndex.get('enrollment');
     const nameIdx = headerIndex.get('name');
+    const cgpaIdx = isCgpa && headerIndex.has('cgpa') ? headerIndex.get('cgpa') : -1;
 
     const seenInFile = new Map();
     const validatedItems = [];
@@ -884,26 +987,51 @@ class ResultStore {
         const subIdx = headerIndex.get(normalizeHeader(subject.name));
         const rawCell = cols[subIdx];
         const maxAllowed = subject.maxMarks || 100;
+        const passAllowed = subject.passMarks ?? 33;
 
-        if (rawCell === undefined || rawCell === null || String(rawCell).trim() === '') {
-          rowIssues.push(`Row ${rowNumber}: Missing marks for "${subject.name}".`);
-          continue;
-        }
-        const num = typeof rawCell === 'number' ? rawCell : Number(String(rawCell).trim());
-        if (!Number.isFinite(num)) {
-          rowIssues.push(
-            `Row ${rowNumber}: Marks for "${subject.name}" must be a number (found "${String(rawCell).trim()}").`
-          );
-        } else if (num < 0) {
-          rowIssues.push(
-            `Row ${rowNumber}: Marks for "${subject.name}" cannot be negative (found ${num}).`
-          );
-        } else if (num > maxAllowed) {
-          rowIssues.push(
-            `Row ${rowNumber}: Marks for "${subject.name}" (${num}) exceed max marks (${maxAllowed}).`
-          );
+        if (isCgpa) {
+          const parsed = parseCgpaCellValue(rawCell, maxAllowed, passAllowed);
+          if (!parsed.ok) {
+            rowIssues.push(`Row ${rowNumber}: "${subject.name}" — ${parsed.error}`);
+          } else {
+            marks[subject.name] = parsed.storedValue;
+          }
         } else {
-          marks[subject.name] = roundTwo(num);
+          if (rawCell === undefined || rawCell === null || String(rawCell).trim() === '') {
+            rowIssues.push(`Row ${rowNumber}: Missing marks for "${subject.name}".`);
+            continue;
+          }
+          const num = typeof rawCell === 'number' ? rawCell : Number(String(rawCell).trim());
+          if (!Number.isFinite(num)) {
+            rowIssues.push(
+              `Row ${rowNumber}: Marks for "${subject.name}" must be a number (found "${String(rawCell).trim()}").`
+            );
+          } else if (num < 0) {
+            rowIssues.push(
+              `Row ${rowNumber}: Marks for "${subject.name}" cannot be negative (found ${num}).`
+            );
+          } else if (num > maxAllowed) {
+            rowIssues.push(
+              `Row ${rowNumber}: Marks for "${subject.name}" (${num}) exceed max marks (${maxAllowed}).`
+            );
+          } else {
+            marks[subject.name] = roundTwo(num);
+          }
+        }
+      }
+
+      let customCgpa = null;
+      if (isCgpa && cgpaIdx >= 0) {
+        const rawCgpa = cols[cgpaIdx];
+        if (rawCgpa !== undefined && rawCgpa !== null && String(rawCgpa).trim() !== '') {
+          const cNum = Number(String(rawCgpa).trim());
+          if (!Number.isFinite(cNum) || cNum < 0 || cNum > 10) {
+            rowIssues.push(
+              `Row ${rowNumber}: CGPA must be a number between 0 and 10 (found "${String(rawCgpa).trim()}").`
+            );
+          } else if (cNum > 0) {
+            customCgpa = roundTwo(cNum);
+          }
         }
       }
 
@@ -914,7 +1042,7 @@ class ResultStore {
 
       try {
         const student = new Student(cleanedName, normEnroll);
-        const result = new Result({ student, exam, marks });
+        const result = new Result({ student, exam, marks, customCgpa });
         seenInFile.set(student.enrollment, rowNumber);
 
         const isUpdate = existingEnrollments.has(student.enrollment);
@@ -988,5 +1116,7 @@ window.CampusModels = {
   ResultStore,
   RGPV_GRADES,
   marksToRgpvGrade,
+  parseCgpaCellValue,
+  formatCgpaSubjectDisplay,
   normalizeEnrollment,
 };

@@ -159,10 +159,14 @@
         msTableBody.innerHTML = (result.subjects || [])
           .map((item, idx) => {
             const subPass = item.status === 'PASS';
-            // Show Grade for passed subjects; show actual marks (F · 24/100) only for failed subjects!
+            // Show Grade for passed subjects; show 'F (6)' (exact marks) or 'F' for failed subjects
+            const failLabel =
+              item.obtained !== null && item.obtained !== undefined
+                ? `F (${escapeHtml(item.obtained)})`
+                : 'F';
             const gradeDisplay = subPass
               ? `<span class="badge badge-grade">${escapeHtml(item.grade)}</span>`
-              : `<span class="badge badge-fail">F (${escapeHtml(item.obtained)}/${escapeHtml(item.maxMarks)})</span>`;
+              : `<span class="badge badge-fail">${failLabel}</span>`;
             return `
               <tr>
                 <td class="mono">${idx + 1}</td>

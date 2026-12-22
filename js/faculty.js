@@ -577,28 +577,42 @@
 
     const isCgpa = exam.evaluationType === 'cgpa';
     uploadExamHint.textContent = isCgpa
-      ? `Grading System · ${exam.subjects.length} subject(s) · Total Credits: ${exam.totalCredits} (Enter numeric marks 0–100, Pass: 33)`
+      ? `Grading System · ${exam.subjects.length} subject(s) · Total Credits: ${exam.totalCredits} (Enter marks 0–100 or Grades A+–F; failed marks show as F (6))`
       : `Marks-Based System · ${exam.subjects.length} subject(s) · Max total: ${exam.totalMaxMarks} marks`;
 
     excelExpectedHeaders.textContent = ['Enrollment', 'Name', ...exam.subjects.map((s) => s.name)].join(' | ');
     downloadTemplateBtn.disabled = false;
 
     manualSubjectsLabel.textContent = isCgpa
-      ? 'Subject Marks (Out of 100 · Auto-Graded)'
+      ? 'Subject Marks (0–100) or Grades (A+–F)'
       : 'Subject Marks';
 
     manualSubjectInputs.innerHTML = exam.subjects
       .map((sub, idx) => {
         const max = sub.maxMarks || 100;
         const pass = sub.passMarks ?? 33;
-        const meta = isCgpa
-          ? `(Pass ${escapeHtml(pass)} / Max ${escapeHtml(max)} · ${escapeHtml(sub.credits)} Cr)`
-          : `(Pass ${escapeHtml(pass)} / Max ${escapeHtml(max)})`;
+        if (isCgpa) {
+          return `
+            <div class="form-group">
+              <label for="manualSub_${idx}" class="form-label">
+                ${escapeHtml(sub.name)} <span class="form-hint">(Pass ${escapeHtml(pass)}/${escapeHtml(max)} · ${escapeHtml(sub.credits)} Cr)</span>
+              </label>
+              <input
+                type="text"
+                id="manualSub_${idx}"
+                class="input mono manual-mark-input"
+                data-subject="${escapeHtml(sub.name)}"
+                placeholder="e.g. 85, 6 or A+"
+                required
+              />
+            </div>
+          `;
+        }
 
         return `
           <div class="form-group">
             <label for="manualSub_${idx}" class="form-label">
-              ${escapeHtml(sub.name)} <span class="form-hint">${meta}</span>
+              ${escapeHtml(sub.name)} <span class="form-hint">(Pass ${escapeHtml(pass)} / Max ${escapeHtml(max)})</span>
             </label>
             <input
               type="number"
@@ -634,7 +648,11 @@
     if (sub.status === 'PASS') {
       return `<span class="badge badge-grade">${escapeHtml(sub.grade)}</span>`;
     }
-    return `<span class="badge badge-fail">F (${escapeHtml(sub.obtained)})</span>`;
+    const failLabel =
+      sub.obtained !== null && sub.obtained !== undefined
+        ? `F (${escapeHtml(sub.obtained)})`
+        : 'F';
+    return `<span class="badge badge-fail">${failLabel}</span>`;
   }
 
   function renderPreviewTable(validation) {
@@ -840,9 +858,11 @@
 
     const enrollment = normalizeEnrollment(manualEnrollment.value);
     const name = manualName.value.trim();
+    const isCgpa = exam.evaluationType === 'cgpa';
     const marks = {};
     manualSubjectInputs.querySelectorAll('.manual-mark-input').forEach((inp) => {
-      marks[inp.dataset.subject] = inp.value === '' ? '' : Number(inp.value);
+      const val = inp.value.trim();
+      marks[inp.dataset.subject] = isCgpa ? val : val === '' ? '' : Number(val);
     });
 
     try {
@@ -1042,7 +1062,11 @@
             r.student.enrollment,
             r.student.name,
             ...(r.subjects || []).map((sub) =>
-              sub.status === 'PASS' ? sub.grade : `F (${sub.obtained}/${sub.maxMarks})`
+              sub.status === 'PASS'
+                ? sub.grade
+                : sub.obtained !== null && sub.obtained !== undefined
+                  ? `F (${sub.obtained})`
+                  : 'F'
             ),
             r.earnedCredits,
             r.totalCredits,
@@ -1106,20 +1130,25 @@
     editName.value = record.student.name;
 
     editSubjectsLabel.textContent = isCgpa
-      ? 'Subject Marks (Out of 100 · Auto-Graded)'
+      ? 'Subject Marks (0–100) or Grades (A+–F)'
       : 'Subject Marks';
 
     editSubjectInputs.innerHTML = exam.subjects
       .map((sub, idx) => {
         const max = sub.maxMarks || 100;
         const pass = sub.passMarks ?? 33;
-        const meta = isCgpa
-          ? `(Pass ${escapeHtml(pass)} / Max ${escapeHtml(max)} · ${escapeHtml(sub.credits)} Cr)`
-          : `(Pass ${escapeHtml(pass)} / Max ${escapeHtml(max)})`;
+        if (isCgpa) {
+          return `
+            <div class="form-group">
+              <label for="editSub_${idx}" class="form-label">${escapeHtml(sub.name)} <span class="form-hint">(Pass ${escapeHtml(pass)}/${escapeHtml(max)} · ${escapeHtml(sub.credits)} Cr)</span></label>
+              <input type="text" id="editSub_${idx}" class="input mono edit-mark-input" data-subject="${escapeHtml(sub.name)}" value="${escapeHtml(record.marks[sub.name] ?? '')}" placeholder="e.g. 85, 6 or A+" required />
+            </div>
+          `;
+        }
 
         return `
           <div class="form-group">
-            <label for="editSub_${idx}" class="form-label">${escapeHtml(sub.name)} <span class="form-hint">${meta}</span></label>
+            <label for="editSub_${idx}" class="form-label">${escapeHtml(sub.name)} <span class="form-hint">(Pass ${escapeHtml(pass)} / Max ${escapeHtml(max)})</span></label>
             <input type="number" id="editSub_${idx}" class="input mono edit-mark-input" data-subject="${escapeHtml(sub.name)}" value="${escapeHtml(record.marks[sub.name] ?? '')}" min="0" max="${escapeHtml(max)}" step="any" required />
           </div>
         `;
@@ -1145,9 +1174,11 @@
     const exam = ResultStore.getExam(state.selectedResultsExamId);
     if (!exam) return;
 
+    const isCgpa = exam.evaluationType === 'cgpa';
     const marks = {};
     editSubjectInputs.querySelectorAll('.edit-mark-input').forEach((inp) => {
-      marks[inp.dataset.subject] = inp.value === '' ? '' : Number(inp.value);
+      const val = inp.value.trim();
+      marks[inp.dataset.subject] = isCgpa ? val : val === '' ? '' : Number(val);
     });
 
     try {
