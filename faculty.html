@@ -11,7 +11,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="css/style.css?v=4" />
+  <link rel="stylesheet" href="css/style.css?v=5" />
 </head>
 <body data-page="faculty-dashboard">
   <!-- Auth Gate Overlay -->
@@ -82,15 +82,7 @@
         <div class="panel-header">
           <div>
             <h1>Examinations</h1>
-            <p>Choose <strong>Marks-Based (Mid-Semester Test)</strong> or <strong>RGPV Credit &amp; Grade System (SGPA / CGPA)</strong> when creating an exam.</p>
-          </div>
-          <div class="action-group" style="flex-wrap: wrap;">
-            <button type="button" id="fillMidSemPresetBtn" class="btn btn-soft btn-sm">
-              ✨ Fill Mid-Sem Test (Out of 20)
-            </button>
-            <button type="button" id="fillSemesterPresetBtn" class="btn btn-secondary btn-sm">
-              ✨ Fill RGPV Semester (CGPA)
-            </button>
+            <p>Select Marks-Based System or Grading System below to create an examination.</p>
           </div>
         </div>
 
@@ -114,7 +106,8 @@
                   type="text"
                   id="examNameInput"
                   class="input"
-                  placeholder="e.g. Mid Sem Test 1 - 2026"
+                  placeholder="e.g. MST 1 or Semester 3"
+                  value="MST 1"
                   maxlength="100"
                   required
                 />
@@ -123,11 +116,11 @@
               <div class="form-group">
                 <label for="examTypeSelect" class="form-label">Evaluation System</label>
                 <select id="examTypeSelect" class="select">
-                  <option value="marks">Marks-Based System (Mid-Semester Test — e.g. Out of 20)</option>
-                  <option value="cgpa">Grading System (RGPV Semester — Credits, Grade, SGPA / CGPA)</option>
+                  <option value="marks">Marks-Based System</option>
+                  <option value="cgpa">Grading System</option>
                 </select>
                 <span id="examTypeHint" class="form-hint">
-                  Mid-Sem Tests show Obtained / Max Marks &amp; Total (no CGPA or per-subject grade).
+                  Marks out of 20 (or custom max marks) with Total &amp; Status.
                 </span>
               </div>
             </div>
@@ -514,8 +507,8 @@
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
   <!-- Offline SheetJS + Dual-Mode C++17 WebAssembly Engine -->
   <script src="js/xlsx.full.min.js" defer></script>
-  <script src="js/wasm_bridge.js?v=4" defer></script>
-  <script src="js/models.js?v=4" defer></script>
-  <script src="js/faculty.js?v=4" defer></script>
+  <script src="js/wasm_bridge.js?v=5" defer></script>
+  <script src="js/models.js?v=5" defer></script>
+  <script src="js/faculty.js?v=5" defer></script>
 </body>
 </html>

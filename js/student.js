@@ -45,6 +45,10 @@
   const msEngineLabel = document.getElementById('msEngineLabel');
 
   const toastContainer = document.getElementById('toastContainer');
+  const supportModal = document.getElementById('supportModal');
+  const openSupportModalBtn = document.getElementById('openSupportModalBtn');
+  const closeSupportModalBtn = document.getElementById('closeSupportModalBtn');
+  const doneSupportModalBtn = document.getElementById('doneSupportModalBtn');
 
   function escapeHtml(str) {
     return String(str ?? '')
@@ -374,6 +378,24 @@
 
   window.addEventListener('focus', () => syncFromStorage(false));
   examSelect.addEventListener('mousedown', () => loadExams());
+
+  // Support & Revaluation Help Modal
+  function closeSupportModal() {
+    if (supportModal) supportModal.classList.add('hidden');
+  }
+  if (openSupportModalBtn && supportModal) {
+    openSupportModalBtn.addEventListener('click', () => supportModal.classList.remove('hidden'));
+  }
+  if (closeSupportModalBtn) closeSupportModalBtn.addEventListener('click', closeSupportModal);
+  if (doneSupportModalBtn) doneSupportModalBtn.addEventListener('click', closeSupportModal);
+  if (supportModal) {
+    supportModal.addEventListener('click', (e) => {
+      if (e.target === supportModal) closeSupportModal();
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeSupportModal();
+  });
 
   loadExams();
 })();

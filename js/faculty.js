@@ -165,8 +165,6 @@
   const subjectRowHead = document.getElementById('subjectRowHead');
   const subjectRowsContainer = document.getElementById('subjectRowsContainer');
   const addSubjectBtn = document.getElementById('addSubjectBtn');
-  const fillMidSemPresetBtn = document.getElementById('fillMidSemPresetBtn');
-  const fillSemesterPresetBtn = document.getElementById('fillSemesterPresetBtn');
   const refreshExamsBtn = document.getElementById('refreshExamsBtn');
   const examsLoading = document.getElementById('examsLoading');
   const examsEmpty = document.getElementById('examsEmpty');
@@ -283,18 +281,26 @@
     return examTypeSelect.value === 'cgpa' ? 'cgpa' : 'marks';
   }
 
+  const DEFAULT_SUBJECTS = [
+    { name: 'OOPM', credits: 4, maxMarks: 20, passMarks: 7 },
+    { name: 'Data Structure', credits: 4, maxMarks: 20, passMarks: 7 },
+    { name: 'Discrete Structure', credits: 3, maxMarks: 20, passMarks: 7 },
+    { name: 'EEE', credits: 3, maxMarks: 20, passMarks: 7 },
+    { name: 'Digital System', credits: 3, maxMarks: 20, passMarks: 7 },
+  ];
+
   function updateBuilderModeUI() {
     const isCgpa = getCurrentBuilderMode() === 'cgpa';
     examTypeHint.textContent = isCgpa
-      ? 'RGPV Semester Exams use subject Credits + RGPV Grades (A+–F) to compute SGPA & CGPA.'
-      : 'Mid-Sem Tests show Obtained / Max Marks & Total (no CGPA or per-subject grade).';
+      ? 'Credit & Grade-Based (RGPV SGPA / CGPA format).'
+      : 'Marks out of 20 (or custom max marks) with Total & Status.';
     subjectBuilderLabel.textContent = isCgpa
-      ? 'Subjects & Total Credits (RGPV Format)'
+      ? 'Subjects & Total Credits'
       : 'Subjects, Max Marks & Pass Marks';
 
     subjectRowHead.className = isCgpa ? 'subject-row-head cgpa-mode' : 'subject-row-head';
     subjectRowHead.innerHTML = isCgpa
-      ? '<span>Subject Name (e.g. BT201-[T])</span><span>Total Credit</span><span></span>'
+      ? '<span>Subject Name</span><span>Total Credit</span><span></span>'
       : '<span>Subject Name</span><span>Max Marks</span><span>Pass Marks</span><span></span>';
   }
 
@@ -341,55 +347,30 @@
     subjectRowsContainer.appendChild(row);
   }
 
-  function resetSubjectRows() {
+  function resetSubjectRows(resetTitle = true) {
+    const isCgpa = getCurrentBuilderMode() === 'cgpa';
     updateBuilderModeUI();
-    subjectRowsContainer.innerHTML = '';
-    if (getCurrentBuilderMode() === 'cgpa') {
-      addSubjectRow('', 4);
-      addSubjectRow('', 3);
-      addSubjectRow('', 3);
-    } else {
-      addSubjectRow('', 20, 7);
-      addSubjectRow('', 20, 7);
-      addSubjectRow('', 20, 7);
+
+    if (resetTitle) {
+      const curTitle = examNameInput.value.trim();
+      if (!curTitle || curTitle === 'MST 1' || curTitle === 'Semester 3') {
+        examNameInput.value = isCgpa ? 'Semester 3' : 'MST 1';
+      }
     }
+
+    subjectRowsContainer.innerHTML = '';
+    DEFAULT_SUBJECTS.forEach((sub) => {
+      if (isCgpa) addSubjectRow(sub.name, sub.credits);
+      else addSubjectRow(sub.name, sub.maxMarks, sub.passMarks);
+    });
   }
 
   examTypeSelect.addEventListener('change', () => {
     createExamError.classList.add('hidden');
-    resetSubjectRows();
+    resetSubjectRows(true);
   });
 
   addSubjectBtn.addEventListener('click', () => addSubjectRow());
-
-  fillMidSemPresetBtn.addEventListener('click', () => {
-    createExamError.classList.add('hidden');
-    examTypeSelect.value = 'marks';
-    updateBuilderModeUI();
-    examNameInput.value = 'Mid Sem Test 1 - 2026';
-    subjectRowsContainer.innerHTML = '';
-    ['OOPM', 'Data Structures', 'DBMS', 'Operating Systems', 'Mathematics'].forEach((sub) => {
-      addSubjectRow(sub, 20, 7);
-    });
-    showToast('Filled Mid-Sem Test preset (Marks out of 20, Pass 7).', 'info');
-  });
-
-  fillSemesterPresetBtn.addEventListener('click', () => {
-    createExamError.classList.add('hidden');
-    examTypeSelect.value = 'cgpa';
-    updateBuilderModeUI();
-    examNameInput.value = 'B.Tech Semester Exam - June 2026';
-    subjectRowsContainer.innerHTML = '';
-    [
-      ['CS301 OOPM [T]', 4],
-      ['CS302 Data Structures [T]', 4],
-      ['CS303 Discrete Structures [T]', 3],
-      ['CS304 Digital Systems [T]', 3],
-      ['CS305 EEE [T]', 3],
-      ['CS306 OOPM Lab [P]', 2],
-    ].forEach(([sub, cr]) => addSubjectRow(sub, cr));
-    showToast('Filled RGPV Semester Exam preset (Credits & Grades).', 'info');
-  });
 
   /* ── Excel Template & Sample Generators (Dual-Mode) ─────────────────────── */
   function downloadExcelTemplateForExam(exam) {
@@ -402,11 +383,11 @@
       : ['Enrollment', 'Name', ...exam.subjects.map((s) => s.name)];
 
     const exampleRow = isCgpa
-      ? ['0832CS251149', 'KRISHNA DUBEY', ...exam.subjects.map((_, i) => (i % 2 === 0 ? 'A' : 'B+')), 8.50]
+      ? ['0832CS251137', 'KESHAV SHARMA', ...exam.subjects.map((_, i) => (i % 2 === 0 ? 'A+' : 'A')), 9.45]
       : [
-          '0832CS251149',
-          'KRISHNA DUBEY',
-          ...exam.subjects.map((s) => Math.min(s.maxMarks, Math.max(s.passMarks, Math.round(s.maxMarks * 0.85)))),
+          '0832CS251137',
+          'KESHAV SHARMA',
+          ...exam.subjects.map((s) => Math.min(s.maxMarks, Math.max(s.passMarks, Math.round(s.maxMarks * 0.9)))),
         ];
 
     const ws = window.XLSX.utils.aoa_to_sheet([headers, exampleRow]);
@@ -575,7 +556,7 @@
 
       showToast(`Exam "${exam.name}" created!`, 'success');
       examNameInput.value = '';
-      resetSubjectRows();
+      resetSubjectRows(true);
       state.selectedUploadExamId = exam.id;
       state.selectedResultsExamId = exam.id;
       loadExams();

@@ -14,7 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="css/style.css?v=4" />
+  <link rel="stylesheet" href="css/style.css?v=5" />
 </head>
 <body>
   <!-- Public Navigation Bar -->
@@ -227,15 +227,23 @@
           </ol>
         </div>
 
-        <div class="guide-card">
-          <h3>Supported Examination Formats</h3>
-          <div class="mode-pills">
-            <div class="mode-pill-row">
-              <strong>Mid-Semester Tests (Marks-Based):</strong> Displays subject-wise obtained marks, max marks (e.g. out of 20), total, and pass/fail status.
-            </div>
-            <div class="mode-pill-row">
-              <strong>Semester Exams (RGPV Credit &amp; Grade):</strong> Displays Total Credit, Earned Credit, RGPV Grade (A+&ndash;F), SGPA, and CGPA.
-            </div>
+        <div class="guide-card" style="display: flex; flex-direction: column; justify-content: space-between; gap: 12px;">
+          <div>
+            <h3>Support &amp; Revaluation Help</h3>
+            <p style="margin: 0; font-size: 0.88rem; color: var(--text-secondary);">
+              Facing a result discrepancy, absent entry, name correction, or revaluation query? Reach out to the CDGI Examination Cell directly.
+            </p>
+          </div>
+          <div class="action-group" style="flex-wrap: wrap; gap: 8px;">
+            <button type="button" id="openSupportModalBtn" class="btn btn-primary btn-sm">
+              Contact Exam Cell / Support
+            </button>
+            <a
+              href="mailto:examcell@cdgi.edu.in?subject=CDGI%20Result%20Query%20%2F%20Revaluation%20Request"
+              class="btn btn-soft btn-sm"
+            >
+              Email Exam Cell
+            </a>
           </div>
         </div>
       </div>
@@ -318,11 +326,40 @@
     </div>
   </footer>
 
+  <!-- Support & Revaluation Help Modal -->
+  <div id="supportModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="supportModalTitle">
+    <div class="modal-card" style="max-width: 500px;">
+      <div class="modal-header">
+        <h3 id="supportModalTitle">Examination Support &amp; Revaluation Help</h3>
+        <button type="button" id="closeSupportModalBtn" class="icon-btn" aria-label="Close modal">✕</button>
+      </div>
+      <div class="stack-lg" style="gap: 12px; font-size: 0.9rem; color: var(--text-secondary);">
+        <p style="margin: 0;">
+          For <strong>Revaluation / Retotaling</strong>, marks correction, or enrollment discrepancies, please contact the CDGI Examination Cell with your printed marksheet and College ID.
+        </p>
+        <div class="mode-pill-row">
+          <strong>Examination Cell Office:</strong><br />
+          Admin Block, Ground Floor &mdash; Chameli Devi Group of Institutions, Indore
+        </div>
+        <div class="mode-pill-row">
+          <strong>Email Support:</strong> <a href="mailto:examcell@cdgi.edu.in">examcell@cdgi.edu.in</a><br />
+          <strong>Timings:</strong> Monday &ndash; Saturday, 9:30 AM &ndash; 4:30 PM
+        </div>
+        <div class="mode-pill-row">
+          <strong>RGPV Revaluation Portal:</strong> Apply within 7 days of semester result declaration through the official RGPV student portal or Department Coordinator.
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="doneSupportModalBtn" class="btn btn-primary btn-sm">Got It</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-container no-print" aria-live="polite"></div>
 
-  <script src="js/wasm_bridge.js?v=4" defer></script>
-  <script src="js/models.js?v=4" defer></script>
-  <script src="js/student.js?v=4" defer></script>
+  <script src="js/wasm_bridge.js?v=5" defer></script>
+  <script src="js/models.js?v=5" defer></script>
+  <script src="js/student.js?v=5" defer></script>
 </body>
 </html>
