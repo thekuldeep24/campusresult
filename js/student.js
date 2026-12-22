@@ -1,9 +1,9 @@
 /**
- * Campus Result - Public Student Result Portal Script (js/student.js)
+ * CDGI Result Portal - Public Student Portal Script (js/student.js)
  *
- * Pure frontend (works directly via file:// or any static host).
- * Reads fresh exam list and marksheets from browser localStorage on every lookup,
- * and stays live-synced across browser tabs via the `storage` event.
+ * Dynamically renders two official marksheet formats:
+ *   1. 'marks' -> Mid-Semester Test (Obtained / Max Marks, Total, Percentage, PASS/FAIL — no CGPA, no subject grade)
+ *   2. 'cgpa'  -> RGPV Semester Exam (Total Credit, Earned Credit, Grade A+-F, SGPA, CGPA, Result Des.)
  */
 
 (() => {
@@ -11,7 +11,6 @@
 
   const { ResultStore, normalizeEnrollment } = window.CampusModels;
 
-  // Track currently displayed result so live `storage` updates can refresh it automatically
   let activeLookup = null; // { examId, enrollment }
 
   // DOM References
@@ -32,17 +31,17 @@
   const searchAnotherBtn = document.getElementById('searchAnotherBtn');
 
   // Marksheet fields
+  const msDocTitle = document.getElementById('msDocTitle');
   const msPrintDate = document.getElementById('msPrintDate');
   const msStudentName = document.getElementById('msStudentName');
   const msEnrollment = document.getElementById('msEnrollment');
   const msExamName = document.getElementById('msExamName');
   const msStatusBadge = document.getElementById('msStatusBadge');
+  const msTableHead = document.getElementById('msTableHead');
   const msTableBody = document.getElementById('msTableBody');
-  const msTotal = document.getElementById('msTotal');
-  const msCgpa = document.getElementById('msCgpa') || document.getElementById('msPercentage');
-  const msGrade = document.getElementById('msGrade');
-  const msOutcome = document.getElementById('msOutcome');
+  const msSummaryGrid = document.getElementById('msSummaryGrid');
   const msRemark = document.getElementById('msRemark');
+  const msModeNote = document.getElementById('msModeNote');
   const msEngineLabel = document.getElementById('msEngineLabel');
 
   const toastContainer = document.getElementById('toastContainer');
@@ -72,30 +71,29 @@
   }
 
   function setSearchLoading(isLoading) {
-    searchBtn.disabled = isLoading;
-    searchBtnSpinner.classList.toggle('hidden', !isLoading);
-    searchBtnText.textContent = isLoading ? 'Searching...' : 'View Result';
+    if (searchBtn) searchBtn.disabled = isLoading;
+    if (searchBtnSpinner) searchBtnSpinner.classList.toggle('hidden', !isLoading);
+    if (searchBtnText) searchBtnText.textContent = isLoading ? 'Searching...' : 'View Result';
   }
 
   function showError(title, message) {
     activeLookup = null;
-    errorTitle.textContent = title;
-    errorMessage.textContent = message;
-    errorCard.classList.remove('hidden');
-    marksheetSection.classList.add('hidden');
-    highlightsSection.classList.remove('hidden');
+    if (errorTitle) errorTitle.textContent = title;
+    if (errorMessage) errorMessage.textContent = message;
+    if (errorCard) errorCard.classList.remove('hidden');
+    if (marksheetSection) marksheetSection.classList.add('hidden');
+    if (highlightsSection) highlightsSection.classList.remove('hidden');
   }
 
   function hideError() {
-    errorCard.classList.add('hidden');
+    if (errorCard) errorCard.classList.add('hidden');
   }
 
-  /**
-   * Reads fresh exams from localStorage and updates the exam dropdown.
-   */
   function loadExams(preferredExamId = '') {
-    const previousValue = preferredExamId || examSelect.value;
+    const previousValue = preferredExamId || (examSelect ? examSelect.value : '');
     const exams = ResultStore.listExams();
+
+    if (!examSelect) return exams;
 
     if (exams.length === 0) {
       examSelect.innerHTML = '<option value="">No exams published yet</option>';
@@ -105,9 +103,10 @@
 
     examSelect.innerHTML = [
       '<option value="">Select an examination...</option>',
-      ...exams.map(
-        (exam) => `<option value="${escapeHtml(exam.id)}">${escapeHtml(exam.name)}</option>`
-      ),
+      ...exams.map((exam) => {
+        const tag = exam.evaluationType === 'cgpa' ? ' [RGPV CGPA]' : ' [Mid-Sem Marks]';
+        return `<option value="${escapeHtml(exam.id)}">${escapeHtml(exam.name + tag)}</option>`;
+      }),
     ].join('');
 
     const stillExists = exams.some((e) => e.id === previousValue);
@@ -116,17 +115,20 @@
     return exams;
   }
 
-  /**
-   * Renders the student's marksheet card.
-   */
   function renderMarksheet(result, scrollIntoView = true) {
     const isPass = result.status === 'PASS';
+    const isCgpa = result.evaluationType === 'cgpa';
     const todayFormatted = new Date().toLocaleDateString('en-IN', {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
     });
 
+    if (msDocTitle) {
+      msDocTitle.textContent = isCgpa
+        ? 'RGPV / CDGI — Semester Statement of Marks'
+        : 'CDGI Result Portal — Mid-Semester Marks Statement';
+    }
     if (msPrintDate) msPrintDate.textContent = todayFormatted;
     if (msStudentName) msStudentName.textContent = result.student?.name || '—';
     if (msEnrollment) msEnrollment.textContent = result.student?.enrollment || '—';
@@ -137,33 +139,116 @@
       msStatusBadge.className = `badge ${isPass ? 'badge-pass' : 'badge-fail'}`;
     }
 
-    if (msTableBody) {
-      msTableBody.innerHTML = (result.subjects || [])
-        .map((item, idx) => {
-          const subPass = item.status === 'PASS';
-          return `
-            <tr>
-              <td class="mono">${idx + 1}</td>
-              <td><strong>${escapeHtml(item.subject)}</strong></td>
-              <td class="text-right mono"><strong>${escapeHtml(item.obtained)}</strong></td>
-              <td class="text-right mono">${escapeHtml(item.maxMarks)}</td>
-              <td class="text-right mono"><strong>${escapeHtml(item.gradePoint)}</strong> / 10</td>
-              <td class="text-center">
-                <span class="badge ${subPass ? 'badge-pass' : 'badge-fail'}">${escapeHtml(item.status)}</span>
-              </td>
-            </tr>
-          `;
-        })
-        .join('');
-    }
-
-    if (msTotal) msTotal.textContent = `${result.total} / ${result.maxTotal}`;
-    if (msCgpa) msCgpa.textContent = `${Number(result.cgpa).toFixed(2)} / 10`;
-    if (msGrade) {
-      msGrade.innerHTML = `<span class="badge badge-grade" style="font-size: 1rem; padding: 5px 16px;">${escapeHtml(result.grade)}</span>`;
-    }
-    if (msOutcome) {
-      msOutcome.innerHTML = `<span class="badge ${isPass ? 'badge-pass' : 'badge-fail'}" style="font-size: 0.92rem; padding: 5px 14px;">${escapeHtml(result.status)}</span>`;
+    if (isCgpa) {
+      // Official RGPV Semester Format: Subject | Total Credit | Earned Credit | Grade
+      if (msTableHead) {
+        msTableHead.innerHTML = `
+          <tr>
+            <th style="width: 44px;">#</th>
+            <th>Subject</th>
+            <th class="text-right">Total Credit</th>
+            <th class="text-right">Earned Credit</th>
+            <th class="text-center">Grade</th>
+          </tr>
+        `;
+      }
+      if (msTableBody) {
+        msTableBody.innerHTML = (result.subjects || [])
+          .map((item, idx) => {
+            const subPass = item.status === 'PASS';
+            return `
+              <tr>
+                <td class="mono">${idx + 1}</td>
+                <td><strong>${escapeHtml(item.subject)}</strong></td>
+                <td class="text-right mono">${escapeHtml(item.totalCredit)}</td>
+                <td class="text-right mono"><strong>${escapeHtml(item.earnedCredit)}</strong></td>
+                <td class="text-center">
+                  <span class="badge ${subPass ? 'badge-grade' : 'badge-fail'}">${escapeHtml(item.grade)}</span>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+      if (msSummaryGrid) {
+        msSummaryGrid.className = 'summary-grid';
+        msSummaryGrid.innerHTML = `
+          <div class="summary-tile">
+            <div class="summary-tile-label">Result Des.</div>
+            <div class="summary-tile-value">
+              <span class="badge ${isPass ? 'badge-pass' : 'badge-fail'}" style="font-size: 0.92rem; padding: 5px 14px;">${escapeHtml(result.status)}</span>
+            </div>
+          </div>
+          <div class="summary-tile">
+            <div class="summary-tile-label">Earned Credits</div>
+            <div class="summary-tile-value">${escapeHtml(result.earnedCredits)} / ${escapeHtml(result.totalCredits)}</div>
+          </div>
+          <div class="summary-tile">
+            <div class="summary-tile-label">SGPA</div>
+            <div class="summary-tile-value" style="color: var(--primary);">${Number(result.sgpa).toFixed(2)}</div>
+          </div>
+          <div class="summary-tile">
+            <div class="summary-tile-label">CGPA</div>
+            <div class="summary-tile-value" style="color: var(--violet);">${Number(result.cgpa).toFixed(2)}</div>
+          </div>
+        `;
+      }
+      if (msModeNote) {
+        msModeNote.textContent = 'RGPV Credit & Grade Evaluation System';
+      }
+    } else {
+      // Mid-Semester Marks-Based Format: # | Subject | Marks Obtained | Max Marks | Status (NO CGPA, NO subject grade)
+      if (msTableHead) {
+        msTableHead.innerHTML = `
+          <tr>
+            <th style="width: 44px;">#</th>
+            <th>Subject</th>
+            <th class="text-right">Marks Obtained</th>
+            <th class="text-right">Max Marks</th>
+            <th class="text-center">Status</th>
+          </tr>
+        `;
+      }
+      if (msTableBody) {
+        msTableBody.innerHTML = (result.subjects || [])
+          .map((item, idx) => {
+            const subPass = item.status === 'PASS';
+            return `
+              <tr>
+                <td class="mono">${idx + 1}</td>
+                <td><strong>${escapeHtml(item.subject)}</strong></td>
+                <td class="text-right mono"><strong>${escapeHtml(item.obtained)}</strong></td>
+                <td class="text-right mono">${escapeHtml(item.maxMarks)}</td>
+                <td class="text-center">
+                  <span class="badge ${subPass ? 'badge-pass' : 'badge-fail'}">${escapeHtml(item.status)}</span>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+      if (msSummaryGrid) {
+        msSummaryGrid.className = 'summary-grid cols-3';
+        msSummaryGrid.innerHTML = `
+          <div class="summary-tile">
+            <div class="summary-tile-label">Total Marks</div>
+            <div class="summary-tile-value">${escapeHtml(result.total)} / ${escapeHtml(result.maxTotal)}</div>
+          </div>
+          <div class="summary-tile">
+            <div class="summary-tile-label">Percentage</div>
+            <div class="summary-tile-value" style="color: var(--primary);">${Number(result.percentage).toFixed(2)}%</div>
+          </div>
+          <div class="summary-tile">
+            <div class="summary-tile-label">Final Result</div>
+            <div class="summary-tile-value">
+              <span class="badge ${isPass ? 'badge-pass' : 'badge-fail'}" style="font-size: 0.92rem; padding: 5px 14px;">${escapeHtml(result.status)}</span>
+            </div>
+          </div>
+        `;
+      }
+      if (msModeNote) {
+        msModeNote.textContent = 'Mid-Semester Marks-Based Evaluation';
+      }
     }
 
     if (msRemark) {
@@ -173,32 +258,27 @@
     }
 
     if (msEngineLabel) {
-      msEngineLabel.textContent = result.engine
-        ? `• Evaluated by ${result.engine}`
-        : '';
+      msEngineLabel.textContent = result.engine ? ` • Evaluated by ${result.engine}` : '';
     }
 
     hideError();
-    highlightsSection.classList.add('hidden');
-    marksheetSection.classList.remove('hidden');
-    if (scrollIntoView) {
-      marksheetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (highlightsSection) highlightsSection.classList.add('hidden');
+    if (marksheetSection) {
+      marksheetSection.classList.remove('hidden');
+      if (scrollIntoView) {
+        marksheetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
   }
 
-  /**
-   * Handles student result search submission (always reads fresh from localStorage).
-   */
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     hideError();
 
-    // Refresh exam list fresh from localStorage before checking selection
     const selectedBefore = examSelect.value.trim();
     const freshExams = loadExams(selectedBefore);
     const examId = examSelect.value.trim();
 
-    // Normalize enrollment: ignore case and extra spaces
     const enrollment = normalizeEnrollment(enrollmentInput.value);
     enrollmentInput.value = enrollment;
 
@@ -249,11 +329,13 @@
   });
 
   printBtn.addEventListener('click', () => {
-    msPrintDate.textContent = new Date().toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
+    if (msPrintDate) {
+      msPrintDate.textContent = new Date().toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+    }
     window.print();
   });
 
@@ -266,10 +348,6 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
-  /**
-   * Live cross-tab sync: automatically updates exam list and open marksheet
-   * whenever localStorage changes in another tab of the same browser.
-   */
   function syncFromStorage(notify = false) {
     loadExams();
 
@@ -277,14 +355,9 @@
       const { exam, result } = ResultStore.getResult(activeLookup.examId, activeLookup.enrollment);
       if (exam && result) {
         renderMarksheet(result.toJSON(), false);
-        if (notify) {
-          showToast('Result updated live.', 'info');
-        }
+        if (notify) showToast('Result updated live.', 'info');
       } else {
-        showError(
-          'Result Removed',
-          'This result or examination was removed. Please search again.'
-        );
+        showError('Result Removed', 'This result or examination was removed. Please search again.');
       }
     }
   }
@@ -295,16 +368,12 @@
     }
   });
 
-  // Also refresh exams when returning to this tab or interacting with dropdown (helps on file://)
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-      syncFromStorage(false);
-    }
+    if (document.visibilityState === 'visible') syncFromStorage(false);
   });
 
   window.addEventListener('focus', () => syncFromStorage(false));
   examSelect.addEventListener('mousedown', () => loadExams());
 
-  // Boot
   loadExams();
 })();

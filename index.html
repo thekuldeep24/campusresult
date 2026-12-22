@@ -14,7 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=4" />
 </head>
 <body>
   <!-- Public Navigation Bar -->
@@ -53,7 +53,7 @@
       </div>
       <h1>CDGI Result Portal</h1>
       <p>
-        Check your subject-wise marksheet, 10-point CGPA, grade, and download or print your official A4 Statement of Marks instantly.
+        Check your Mid-Semester Test marks or RGPV Semester SGPA / CGPA Statement of Marks and print an official A4 copy.
       </p>
     </div>
   </section>
@@ -83,7 +83,7 @@
                 id="enrollmentInput"
                 name="enrollment"
                 class="input mono"
-                placeholder="e.g. 0832CS251137"
+                placeholder="e.g. 0832CS251149"
                 autocomplete="off"
                 required
               />
@@ -115,7 +115,7 @@
       </div>
     </div>
 
-    <!-- Official CDGI Marksheet Output Section (A4 Printable) -->
+    <!-- Official CDGI Marksheet Output Section (Adapts to Marks-Based vs RGPV CGPA) -->
     <section id="marksheetSection" class="container-narrow marksheet-wrapper hidden animate-in" aria-live="polite">
       <div class="marksheet-actions no-print">
         <button type="button" id="searchAnotherBtn" class="btn btn-secondary btn-sm">
@@ -141,7 +141,7 @@
             <p class="marksheet-affiliation">
               An Agarwal Group Institution &bull; NAAC A+ &amp; NBA Accredited &bull; Khandwa Road, Indore (M.P.)
             </p>
-            <span class="marksheet-doc-title">CDGI Result Portal &mdash; Statement of Marks</span>
+            <span class="marksheet-doc-title" id="msDocTitle">CDGI Result Portal &mdash; Statement of Marks</span>
           </div>
 
           <div class="marksheet-right-seal">
@@ -169,63 +169,35 @@
               <div class="meta-val" id="msExamName">—</div>
             </div>
             <div class="meta-item">
-              <label>Final Result</label>
+              <label>Result Status</label>
               <div class="meta-val">
                 <span id="msStatusBadge" class="badge badge-pass">PASS</span>
               </div>
             </div>
           </div>
 
-          <!-- Subject-wise Marks Table -->
+          <!-- Dynamic Subject Table (Marks-Based OR RGPV Credit & Grade Format) -->
           <div class="table-responsive">
             <table class="data-table zebra">
-              <thead>
-                <tr>
-                  <th style="width: 44px;">#</th>
-                  <th>Subject</th>
-                  <th class="text-right">Obtained</th>
-                  <th class="text-right">Max Marks</th>
-                  <th class="text-right">Grade Pt (10)</th>
-                  <th class="text-center">Status</th>
-                </tr>
-              </thead>
+              <thead id="msTableHead"></thead>
               <tbody id="msTableBody"></tbody>
             </table>
           </div>
 
-          <!-- Summary Stats -->
-          <div class="summary-grid">
-            <div class="summary-tile">
-              <div class="summary-tile-label">Total Marks</div>
-              <div class="summary-tile-value" id="msTotal">—</div>
-            </div>
-            <div class="summary-tile">
-              <div class="summary-tile-label">CGPA (10-Pt)</div>
-              <div class="summary-tile-value" id="msCgpa">—</div>
-            </div>
-            <div class="summary-tile">
-              <div class="summary-tile-label">Grade</div>
-              <div class="summary-tile-value" id="msGrade">—</div>
-            </div>
-            <div class="summary-tile">
-              <div class="summary-tile-label">Outcome</div>
-              <div class="summary-tile-value" id="msOutcome">—</div>
-            </div>
-          </div>
+          <!-- Dynamic Summary Tiles (3 tiles for Marks-Based, 4 tiles for RGPV SGPA/CGPA) -->
+          <div id="msSummaryGrid" class="summary-grid"></div>
 
           <!-- Division / Remarks Bar -->
           <div class="marksheet-remark-bar">
             <div><strong>Remark / Division:</strong> <span id="msRemark">—</span></div>
-            <div style="font-size: 0.78rem; color: var(--text-secondary);">
-              10-Point CGPA Scale: A+ (&ge;9.0) &bull; A (&ge;8.0) &bull; B+ (&ge;7.0) &bull; B (&ge;6.0) &bull; C+ (&ge;5.0) &bull; C (Pass) &bull; F (Fail)
-            </div>
+            <div id="msModeNote" style="font-size: 0.78rem; color: var(--text-secondary);"></div>
           </div>
 
           <!-- Official Footer & Signatures -->
           <div class="marksheet-footer">
             <div>
-              <strong>Passing Criteria:</strong> Student must secure at least the specified subject passing marks in every subject.<br />
-              <span>This is an electronically generated Statement of Marks from CDGI Result Portal, Chameli Devi Group of Institutions, Indore. <strong id="msEngineLabel" class="no-print"></strong></span>
+              <strong>Disclaimer:</strong> <span id="msFooterNote">Electronically generated Statement of Marks from CDGI Result Portal, Chameli Devi Group of Institutions, Indore.</span>
+              <strong id="msEngineLabel" class="no-print"></strong>
             </div>
 
             <div class="marksheet-signatures">
@@ -243,41 +215,28 @@
       </article>
     </section>
 
-    <!-- Highlights & Campus Showcase (hidden when marksheet is displayed) -->
+    <!-- Student Instructions & Campus Showcase (hidden when marksheet is displayed) -->
     <section id="highlightsSection" class="container-narrow no-print">
-      <div class="features-strip">
-        <div class="feature-mini">
-          <div class="feature-mini-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-          </div>
-          <h3>Live Result Access</h3>
-          <p>Search using your RGPV/CDGI enrollment number — results reflect instantly as soon as published.</p>
+      <div class="portal-guide-grid">
+        <div class="guide-card">
+          <h3>How to Check &amp; Print Your Result</h3>
+          <ol class="guide-steps">
+            <li>Choose your <strong>Examination</strong> from the dropdown menu above.</li>
+            <li>Enter your <strong>RGPV / CDGI Enrollment Number</strong> (e.g. <code>0832CS251149</code>).</li>
+            <li>Click <strong>View Result</strong> and use <strong>Print / Save PDF</strong> for an A4 copy.</li>
+          </ol>
         </div>
 
-        <div class="feature-mini">
-          <div class="feature-mini-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <polyline points="6 9 6 2 18 2 18 9"></polyline>
-              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-              <rect x="6" y="14" width="12" height="8"></rect>
-            </svg>
+        <div class="guide-card">
+          <h3>Supported Examination Formats</h3>
+          <div class="mode-pills">
+            <div class="mode-pill-row">
+              <strong>Mid-Semester Tests (Marks-Based):</strong> Displays subject-wise obtained marks, max marks (e.g. out of 20), total, and pass/fail status.
+            </div>
+            <div class="mode-pill-row">
+              <strong>Semester Exams (RGPV Credit &amp; Grade):</strong> Displays Total Credit, Earned Credit, RGPV Grade (A+&ndash;F), SGPA, and CGPA.
+            </div>
           </div>
-          <h3>Official A4 Print / PDF</h3>
-          <p>Clean A4 statement of marks with CDGI crest, NAAC seal, subject breakdown, and signature blocks.</p>
-        </div>
-
-        <div class="feature-mini">
-          <div class="feature-mini-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-              <polyline points="22 4 12 14.01 9 11.01"></polyline>
-            </svg>
-          </div>
-          <h3>Automatic CGPA Grading</h3>
-          <p>Computes subject-wise grade points, total marks, 10-point CGPA, division remark, and final letter grade.</p>
         </div>
       </div>
 
@@ -313,7 +272,7 @@
     </section>
   </main>
 
-  <!-- Rich Institutional Footer -->
+  <!-- Clean Institutional Footer (No CGPA scale table) -->
   <footer class="site-footer no-print">
     <div class="container">
       <div class="footer-top">
@@ -329,17 +288,6 @@
             Village Umrikheda, Near Toll Booth, Khandwa Road, Indore (M.P.) &mdash; 452020.
             Knowledge is Power (&ldquo;&#x091C;&#x094D;&#x091E;&#x093E;&#x0928;&#x092E;&#x0947;&#x0935; &#x0936;&#x0915;&#x094D;&#x0924;&#x093F;&rdquo;).
           </p>
-        </div>
-
-        <div class="footer-col">
-          <h4>10-Point CGPA Scale</h4>
-          <ul class="footer-list">
-            <li><strong>A+</strong> : 9.00 &ndash; 10.00 CGPA (Distinction)</li>
-            <li><strong>A</strong> : 8.00 &ndash; 8.99 CGPA (Distinction)</li>
-            <li><strong>B+ / B</strong> : 6.00 &ndash; 7.99 CGPA (First Div.)</li>
-            <li><strong>C+ / C</strong> : 4.00 &ndash; 5.99 CGPA (Pass)</li>
-            <li><strong>F</strong> : Below subject pass marks (FAIL)</li>
-          </ul>
         </div>
 
         <div class="footer-col">
@@ -373,8 +321,8 @@
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-container no-print" aria-live="polite"></div>
 
-  <script src="js/wasm_bridge.js?v=3" defer></script>
-  <script src="js/models.js?v=3" defer></script>
-  <script src="js/student.js?v=3" defer></script>
+  <script src="js/wasm_bridge.js?v=4" defer></script>
+  <script src="js/models.js?v=4" defer></script>
+  <script src="js/student.js?v=4" defer></script>
 </body>
 </html>

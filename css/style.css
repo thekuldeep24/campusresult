@@ -932,6 +932,9 @@ textarea {
   .summary-grid {
     grid-template-columns: repeat(4, 1fr);
   }
+  .summary-grid.cols-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 
 .summary-tile {
@@ -1009,56 +1012,62 @@ textarea {
   color: var(--text-muted);
 }
 
-/* ── Home Campus Showcase & Feature Strip ──────────────────────────────────── */
-.features-strip {
+/* ── Home Portal Guide Strip (Replaces old 3 feature cards) ────────────────── */
+.portal-guide-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 16px;
-  margin: 10px 0 28px;
+  margin: 8px 0 26px;
 }
 
 @media (min-width: 768px) {
-  .features-strip {
-    grid-template-columns: repeat(3, 1fr);
+  .portal-guide-grid {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
-.feature-mini {
+.guide-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 20px;
+  padding: 20px 22px;
   box-shadow: var(--shadow-sm);
-  transition: transform var(--transition), box-shadow var(--transition);
 }
 
-.feature-mini:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-}
-
-.feature-mini-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--primary-light);
-  color: var(--primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 12px;
-}
-
-.feature-mini h3 {
-  margin: 0 0 6px;
+.guide-card h3 {
+  margin: 0 0 10px;
   font-size: 1rem;
   font-weight: 700;
+  color: #1e1b4b;
 }
 
-.feature-mini p {
+.guide-steps {
   margin: 0;
-  font-size: 0.87rem;
+  padding-left: 18px;
   color: var(--text-secondary);
+  font-size: 0.88rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mode-pills {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.mode-pill-row {
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.mode-pill-row strong {
+  color: var(--text);
 }
 
 .campus-showcase {
@@ -1410,6 +1419,11 @@ textarea {
   align-items: center;
 }
 
+.subject-row-head.cgpa-mode,
+.subject-row.cgpa-mode {
+  grid-template-columns: 1fr 140px 42px;
+}
+
 @media (max-width: 520px) {
   .subject-row-head {
     display: none;
@@ -1417,6 +1431,9 @@ textarea {
   .subject-row {
     grid-template-columns: 1fr 82px 82px 40px;
     gap: 6px;
+  }
+  .subject-row.cgpa-mode {
+    grid-template-columns: 1fr 96px 40px;
   }
 }
 
@@ -1666,7 +1683,8 @@ textarea {
 
 @media (min-width: 820px) {
   .footer-top {
-    grid-template-columns: 1.4fr 1fr 1fr;
+    grid-template-columns: 1.5fr 1fr;
+    align-items: center;
   }
 }
 
@@ -1808,7 +1826,7 @@ textarea {
   .navbar,
   .hero,
   .search-card-wrapper,
-  .features-strip,
+  .portal-guide-grid,
   .campus-showcase,
   .marksheet-actions,
   .site-footer,

@@ -11,17 +11,17 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=4" />
 </head>
 <body data-page="faculty-dashboard">
-  <!-- Auth Gate Overlay (prevents UI flash before session check) -->
+  <!-- Auth Gate Overlay -->
   <div id="authGate" class="auth-gate">
     <span class="spinner spinner-lg" aria-hidden="true"></span>
     <span>Verifying faculty session...</span>
   </div>
 
   <div id="dashboardShell" class="dashboard-shell hidden">
-    <!-- Top Control Navbar (replaces left sidebar for full-width table visibility) -->
+    <!-- Top Control Navbar -->
     <header class="faculty-navbar">
       <div class="container-wide faculty-navbar-inner">
         <div class="faculty-brand">
@@ -82,11 +82,16 @@
         <div class="panel-header">
           <div>
             <h1>Examinations</h1>
-            <p>Create examinations with subjects, max marks, and pass marks, then download an Excel template.</p>
+            <p>Choose <strong>Marks-Based (Mid-Semester Test)</strong> or <strong>RGPV Credit &amp; Grade System (SGPA / CGPA)</strong> when creating an exam.</p>
           </div>
-          <button type="button" id="loadSamplePresetBtn" class="btn btn-soft btn-sm">
-            ✨ Fill Sample Exam (Matches sample_results.xlsx)
-          </button>
+          <div class="action-group" style="flex-wrap: wrap;">
+            <button type="button" id="fillMidSemPresetBtn" class="btn btn-soft btn-sm">
+              ✨ Fill Mid-Sem Test (Out of 20)
+            </button>
+            <button type="button" id="fillSemesterPresetBtn" class="btn btn-secondary btn-sm">
+              ✨ Fill RGPV Semester (CGPA)
+            </button>
+          </div>
         </div>
 
         <!-- Create Exam Card -->
@@ -100,26 +105,40 @@
             </svg>
             <div id="createExamErrorText">Exam already exists.</div>
           </div>
+
           <form id="createExamForm" class="form-grid" novalidate>
-            <div class="form-group">
-              <label for="examNameInput" class="form-label">Exam Title</label>
-              <input
-                type="text"
-                id="examNameInput"
-                class="input"
-                placeholder="e.g. Mid Sem 1 - 2026"
-                maxlength="100"
-                required
-              />
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label for="examNameInput" class="form-label">Exam Title</label>
+                <input
+                  type="text"
+                  id="examNameInput"
+                  class="input"
+                  placeholder="e.g. Mid Sem Test 1 - 2026"
+                  maxlength="100"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="examTypeSelect" class="form-label">Evaluation System</label>
+                <select id="examTypeSelect" class="select">
+                  <option value="marks">Marks-Based System (Mid-Semester Test — e.g. Out of 20)</option>
+                  <option value="cgpa">Grading System (RGPV Semester — Credits, Grade, SGPA / CGPA)</option>
+                </select>
+                <span id="examTypeHint" class="form-hint">
+                  Mid-Sem Tests show Obtained / Max Marks &amp; Total (no CGPA or per-subject grade).
+                </span>
+              </div>
             </div>
 
             <div class="form-group">
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                <label class="form-label" style="margin: 0;">Subjects, Max Marks &amp; Pass Marks</label>
+                <label id="subjectBuilderLabel" class="form-label" style="margin: 0;">Subjects, Max Marks &amp; Pass Marks</label>
                 <span class="form-hint">1 to 20 subjects per exam</span>
               </div>
 
-              <div class="subject-row-head" aria-hidden="true">
+              <div id="subjectRowHead" class="subject-row-head" aria-hidden="true">
                 <span>Subject Name</span>
                 <span>Max Marks</span>
                 <span>Pass Marks</span>
@@ -161,7 +180,7 @@
               </svg>
             </div>
             <h3>No Exams Yet</h3>
-            <p>Create your first examination above to download an Excel template and upload results.</p>
+            <p>Create a Mid-Sem Test (Marks-Based) or RGPV Semester Exam (CGPA) above to get started.</p>
           </div>
 
           <div id="examsTableWrap" class="table-responsive hidden">
@@ -169,8 +188,9 @@
               <thead>
                 <tr>
                   <th>Exam Name</th>
-                  <th>Subjects (Pass/Max)</th>
-                  <th class="text-right">Max Total</th>
+                  <th>System</th>
+                  <th>Subjects</th>
+                  <th class="text-right">Max / Credits</th>
                   <th class="text-right">Results</th>
                   <th>Created</th>
                   <th class="text-right">Actions</th>
@@ -189,7 +209,7 @@
         <div class="panel-header">
           <div>
             <h1>Upload Results</h1>
-            <p>Download the Excel template or sample sheet for the selected exam, validate rows, and confirm upload.</p>
+            <p>Download the Excel template or 17-student sample matching the selected exam, validate rows, and confirm upload.</p>
           </div>
           <div class="segmented" role="tablist" aria-label="Upload mode">
             <button type="button" class="segmented-btn active" data-upload-mode="excel">Excel / CSV Upload</button>
@@ -252,7 +272,7 @@
             </div>
           </div>
 
-          <!-- Validated Preview Table & Confirm Action (Full-Width Compact Table — No Overflow) -->
+          <!-- Validated Preview Table -->
           <div id="sheetPreviewBox" class="stack-lg hidden" style="gap: 14px;">
             <div class="alert alert-info" style="justify-content: space-between; align-items: center; flex-wrap: wrap;">
               <div>
@@ -280,7 +300,7 @@
         <div id="uploadManualPanel" class="card hidden">
           <h2 style="margin: 0 0 4px; font-size: 1.12rem;">Add / Edit Single Student Result</h2>
           <p class="form-hint" style="margin: 0 0 18px;">
-            If the enrollment number already exists in this exam, saving will update their marks.
+            If the enrollment number already exists in this exam, saving will update their record.
           </p>
 
           <form id="manualResultForm" class="form-grid" novalidate>
@@ -291,7 +311,7 @@
                   type="text"
                   id="manualEnrollment"
                   class="input mono"
-                  placeholder="e.g. 0832CS251137"
+                  placeholder="e.g. 0832CS251149"
                   required
                 />
               </div>
@@ -301,14 +321,29 @@
                   type="text"
                   id="manualName"
                   class="input"
-                  placeholder="e.g. KESHAV SHARMA"
+                  placeholder="e.g. KRISHNA DUBEY"
                   required
                 />
               </div>
             </div>
 
+            <div id="manualCgpaWrap" class="form-group hidden" style="max-width: 280px;">
+              <label for="manualCustomCgpa" class="form-label">
+                Cumulative CGPA <span class="form-hint">(Optional — defaults to SGPA)</span>
+              </label>
+              <input
+                type="number"
+                id="manualCustomCgpa"
+                class="input mono"
+                min="0"
+                max="10"
+                step="0.01"
+                placeholder="e.g. 6.84"
+              />
+            </div>
+
             <div>
-              <label class="form-label" style="display: block; margin-bottom: 10px;">Subject Marks</label>
+              <label id="manualSubjectsLabel" class="form-label" style="display: block; margin-bottom: 10px;">Subject Marks</label>
               <div id="manualSubjectInputs" class="form-grid form-grid-3"></div>
             </div>
 
@@ -357,7 +392,7 @@
           </div>
         </div>
 
-        <!-- Summary Metrics (including Top Scorer) -->
+        <!-- Summary Metrics -->
         <div id="resultsStats" class="stats-grid hidden">
           <div class="stat-card">
             <div class="stat-card-label">Total Students</div>
@@ -382,7 +417,7 @@
           </div>
         </div>
 
-        <!-- Results Table Card (Compact Full-Width — Zero Horizontal Clipping) -->
+        <!-- Results Table Card -->
         <div class="card">
           <div id="resultsLoading" class="empty-state hidden">
             <span class="spinner spinner-lg" aria-hidden="true"></span>
@@ -439,8 +474,15 @@
           </div>
         </div>
 
+        <div id="editCgpaWrap" class="form-group hidden">
+          <label for="editCustomCgpa" class="form-label">
+            Cumulative CGPA <span class="form-hint">(Optional — defaults to SGPA)</span>
+          </label>
+          <input type="number" id="editCustomCgpa" class="input mono" min="0" max="10" step="0.01" placeholder="e.g. 6.84" />
+        </div>
+
         <div>
-          <label class="form-label" style="display: block; margin-bottom: 10px;">Marks</label>
+          <label id="editSubjectsLabel" class="form-label" style="display: block; margin-bottom: 10px;">Marks</label>
           <div id="editSubjectInputs" class="form-grid form-grid-2"></div>
         </div>
 
@@ -470,10 +512,10 @@
   </div>
 
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
-  <!-- Offline SheetJS + Compiled C++17 WebAssembly Grading Engine -->
+  <!-- Offline SheetJS + Dual-Mode C++17 WebAssembly Engine -->
   <script src="js/xlsx.full.min.js" defer></script>
-  <script src="js/wasm_bridge.js?v=3" defer></script>
-  <script src="js/models.js?v=3" defer></script>
-  <script src="js/faculty.js?v=3" defer></script>
+  <script src="js/wasm_bridge.js?v=4" defer></script>
+  <script src="js/models.js?v=4" defer></script>
+  <script src="js/faculty.js?v=4" defer></script>
 </body>
 </html>
