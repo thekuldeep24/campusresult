@@ -249,11 +249,11 @@
   }
 
   const DEFAULT_SUBJECTS = [
-    { name: 'OOPM', credits: 4, maxMarks: 20, passMarks: 7 },
-    { name: 'Data Structure', credits: 4, maxMarks: 20, passMarks: 7 },
-    { name: 'Discrete Structure', credits: 3, maxMarks: 20, passMarks: 7 },
-    { name: 'EEE', credits: 3, maxMarks: 20, passMarks: 7 },
-    { name: 'Digital System', credits: 3, maxMarks: 20, passMarks: 7 },
+    { name: 'OOPM', credits: 5, maxMarks: 20, passMarks: 7 },
+    { name: 'Data Structure', credits: 5, maxMarks: 20, passMarks: 7 },
+    { name: 'Discrete Structure', credits: 5, maxMarks: 20, passMarks: 7 },
+    { name: 'EEE', credits: 5, maxMarks: 20, passMarks: 7 },
+    { name: 'Digital System', credits: 5, maxMarks: 20, passMarks: 7 },
   ];
 
   function updateBuilderModeUI() {
@@ -277,7 +277,7 @@
     row.className = isCgpa ? 'subject-row cgpa-mode' : 'subject-row';
 
     if (isCgpa) {
-      const creditVal = val1 !== null ? val1 : 3;
+      const creditVal = val1 !== null ? val1 : 5;
       row.innerHTML = `
         <input type="text" class="input subject-name-input" placeholder="e.g. OOPM" value="${escapeHtml(name)}" maxlength="60" required />
         <input type="number" class="input subject-credit-input mono" placeholder="Credits" title="Total Credit" value="${escapeHtml(creditVal)}" min="1" max="10" step="any" required />

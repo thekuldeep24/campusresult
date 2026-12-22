@@ -300,7 +300,7 @@ class Exam {
       seen.add(lower);
 
       if (this.#evaluationType === 'cgpa') {
-        const credits = Number(item.credits ?? 3);
+        const credits = Number(item.credits ?? 5);
         if (!Number.isFinite(credits) || credits <= 0 || credits > 10) {
           throw new Error(`Total credit for "${subName}" must be between 1 and 10.`);
         }
